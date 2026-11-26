@@ -1,0 +1,3772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智慧教室 · 分区自动照明系统</title>
+<style>
+/* ============ 基础 ============ */
+:root{
+  --bg:#070a12;
+  --card:rgba(148,178,235,.052);
+  --line:rgba(148,178,235,.135);
+  --line-2:rgba(148,178,235,.24);
+  --ink:#eaf1fd;
+  --ink-2:#c8d5e9;
+  --muted:#93a4bf;
+  --dim:#6d7f9a;
+  --faint:#4f6076;
+  --blue:#5b87f5;
+  --cyan:#33d6e6;
+  --amber:#ffc247;
+  --green:#3fdc9b;
+  --violet:#a78bfa;
+  --red:#fb8080;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.75;
+  overflow-x:hidden; -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(900px 620px at 10% -6%, rgba(91,135,245,.18), transparent 62%),
+    radial-gradient(820px 620px at 92% 6%, rgba(51,214,230,.13), transparent 62%),
+    radial-gradient(1000px 760px at 50% 108%, rgba(255,194,71,.10), transparent 64%);
+}
+#bgCanvas{position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.85}
+#progressBar{
+  position:fixed; top:0; left:0; height:3px; width:0; z-index:300;
+  background:linear-gradient(90deg,#33d6e6,#5b87f5 55%,#ffc247);
+  box-shadow:0 0 14px rgba(91,135,245,.85); transition:width .08s linear;
+}
+a{color:inherit}
+::selection{background:rgba(91,135,245,.35)}
+
+/* ============ 滚动入场 ============ */
+.reveal{opacity:0; transform:translateY(26px);
+  transition:opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1);
+  transition-delay:var(--d,0s)}
+.reveal.in{opacity:1; transform:none}
+
+/* ============ 顶部 ============ */
+.hero{
+  position:relative; overflow:hidden; max-width:1120px; margin:26px auto 10px;
+  padding:58px 26px 46px; text-align:center; border-radius:30px;
+  border:1px solid var(--line); background:rgba(255,255,255,.035);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  box-shadow:0 24px 70px rgba(0,0,0,.45);
+}
+.hero::before{
+  content:""; position:absolute; width:190%; height:190%; top:-45%; left:-45%; z-index:0;
+  background:
+    radial-gradient(circle at 28% 42%, rgba(91,135,245,.42), transparent 44%),
+    radial-gradient(circle at 72% 58%, rgba(51,214,230,.34), transparent 44%),
+    radial-gradient(circle at 52% 18%, rgba(255,194,71,.24), transparent 40%);
+  filter:blur(28px);
+  animation:aurora 18s ease-in-out infinite alternate;
+}
+@keyframes aurora{
+  0%{transform:translate(-4%,-2%) rotate(0deg) scale(1)}
+  100%{transform:translate(5%,3%) rotate(9deg) scale(1.18)}
+}
+.hero>*{position:relative; z-index:1}
+.hbadge{
+  display:inline-block; font-size:12.5px; letter-spacing:2px; color:#bcd0f0;
+  border:1px solid rgba(140,180,255,.35); background:rgba(91,135,245,.12);
+  border-radius:999px; padding:4px 16px; margin-bottom:18px;
+}
+.hero h1{
+  font-size:clamp(26px,5.2vw,46px); font-weight:800; line-height:1.24; letter-spacing:1.5px;
+}
+.grad{
+  background:linear-gradient(100deg,#8fb4ff,#33d6e6 32%,#ffc247 64%,#a78bfa 86%,#8fb4ff);
+  background-size:280% auto;
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:shine 8s linear infinite;
+}
+@keyframes shine{to{background-position:280% center}}
+.hero .sub{color:var(--muted); margin-top:14px; font-size:15px}
+.hstats{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:26px}
+.hstat{
+  background:rgba(255,255,255,.055); border:1px solid var(--line);
+  border-radius:999px; padding:7px 18px; font-size:13.5px;
+  transition:.3s; backdrop-filter:blur(6px);
+}
+.hstat:hover{background:rgba(91,135,245,.16); border-color:rgba(91,135,245,.5); transform:translateY(-3px)}
+
+/* ============ 导航 ============ */
+nav{
+  position:sticky; top:0; z-index:100; display:flex; gap:6px; justify-content:center;
+  flex-wrap:wrap; padding:10px 12px;
+  background:rgba(7,10,18,.72); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+nav a{
+  padding:6px 15px; border-radius:999px; font-size:13.5px; text-decoration:none;
+  color:var(--muted); transition:.25s; border:1px solid transparent;
+}
+nav a:hover{color:#fff; background:rgba(91,135,245,.16)}
+nav a.active{
+  color:#fff; background:linear-gradient(120deg,var(--blue),var(--cyan));
+  box-shadow:0 4px 20px rgba(91,135,245,.45);
+}
+
+/* ============ 区块 ============ */
+main{padding:0 14px 60px}
+section{
+  position:relative; max-width:1120px; margin:24px auto; padding:34px 32px;
+  border-radius:24px; background:var(--card); border:1px solid var(--line);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  scroll-margin-top:92px;
+  box-shadow:0 18px 50px rgba(0,0,0,.28);
+}
+section::after{
+  content:""; position:absolute; top:0; left:32px; right:32px; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(140,180,255,.55),transparent);
+}
+h2{
+  font-size:22px; margin-bottom:6px; display:flex; align-items:center; gap:10px;
+  letter-spacing:.5px;
+}
+h2::before{
+  content:""; width:5px; height:22px; border-radius:3px; flex-shrink:0;
+  background:linear-gradient(180deg,var(--blue),var(--cyan));
+  box-shadow:0 0 14px rgba(91,135,245,.9);
+}
+h3{font-size:16px; margin:22px 0 10px; color:#d6e5ff}
+.secsub{color:var(--muted); font-size:14px; margin-bottom:20px}
+
+/* ============ 网格 ============ */
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+.grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:12px}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+@media(max-width:900px){.grid3,.grid4,.grid2{grid-template-columns:1fr}}
+
+/* ============ 翻转卡 ============ */
+.flip{perspective:1200px; cursor:pointer; min-height:168px}
+.flip-inner{position:relative; width:100%; height:100%; min-height:168px;
+  transition:transform .75s cubic-bezier(.4,.1,.2,1); transform-style:preserve-3d}
+.flip.flipped .flip-inner{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:16px; padding:18px; display:flex; flex-direction:column; justify-content:center;
+  border:1px solid var(--line); transition:box-shadow .4s;
+}
+.flip:hover .face{box-shadow:0 0 0 1px rgba(91,135,245,.5), 0 12px 40px rgba(91,135,245,.22)}
+.face.front{background:linear-gradient(150deg, rgba(255,194,71,.16), rgba(255,194,71,.04)); border-color:rgba(255,194,71,.28)}
+.face.back{background:linear-gradient(150deg, rgba(63,220,155,.18), rgba(63,220,155,.05)); border-color:rgba(63,220,155,.3); transform:rotateY(180deg)}
+.face .ft{font-weight:700; font-size:15px; margin-bottom:6px}
+.face .fd{font-size:13.5px; color:#a6b8d2; line-height:1.65}
+.flip-hint{text-align:center; color:var(--muted); font-size:12.5px; margin-top:12px}
+
+/* ============ 目标条 ============ */
+.goal{
+  position:relative; overflow:hidden;
+  background:linear-gradient(120deg, rgba(91,135,245,.28), rgba(51,214,230,.22), rgba(255,194,71,.18));
+  border:1px solid rgba(140,180,255,.35); color:#fff;
+  border-radius:16px; padding:16px 22px; text-align:center;
+  font-size:15.5px; font-weight:700; letter-spacing:1.2px; margin:20px 0;
+}
+.goal::after{
+  content:""; position:absolute; top:0; left:-60%; width:40%; height:100%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);
+  animation:sweep 4.5s ease-in-out infinite;
+}
+@keyframes sweep{0%{left:-60%}55%,100%{left:130%}}
+
+/* ============ 卡片通用 ============ */
+.card{
+  background:rgba(255,255,255,.042); border:1px solid var(--line);
+  border-radius:16px; padding:16px 18px; transition:.3s;
+}
+.card:hover{transform:translateY(-4px); border-color:rgba(91,135,245,.45);
+  box-shadow:0 14px 38px rgba(91,135,245,.18)}
+.card .ft{font-weight:700; margin-bottom:5px; font-size:14.5px}
+.card .fd{font-size:13px; color:var(--muted); line-height:1.65}
+
+/* ============ 三层结构 ============ */
+.layers{display:flex; flex-direction:column; max-width:820px; margin:0 auto}
+.layer{
+  display:flex; align-items:center; gap:16px; padding:16px 20px;
+  background:rgba(255,255,255,.04); border:1.5px solid var(--line);
+  border-radius:16px; cursor:pointer; transition:.32s cubic-bezier(.2,.8,.2,1);
+}
+.layer:hover{transform:translateY(-3px); background:rgba(255,255,255,.07)}
+.layer.active{border-color:var(--blue); background:rgba(91,135,245,.14);
+  box-shadow:0 0 0 1px rgba(91,135,245,.4), 0 12px 36px rgba(91,135,245,.25)}
+.layer .lbar{width:5px; align-self:stretch; border-radius:3px}
+.layer.app .lbar{background:var(--cyan); box-shadow:0 0 12px var(--cyan)}
+.layer.net .lbar{background:var(--amber); box-shadow:0 0 12px var(--amber)}
+.layer.sense .lbar{background:var(--green); box-shadow:0 0 12px var(--green)}
+.layer .lname{font-weight:700; font-size:16.5px}
+.layer .ltag{color:var(--muted); font-size:12.5px}
+.layer .licons{margin-left:auto; font-size:20px; letter-spacing:3px}
+.linkrow{display:flex; justify-content:center; gap:100px; padding:10px 0; font-size:12px; color:var(--muted)}
+.link .dot{display:inline-block; animation:bob 1.4s ease-in-out infinite}
+.link.dn .dot{animation-name:bobDn}
+@keyframes bob{0%,100%{transform:translateY(0); opacity:.5}50%{transform:translateY(-5px); opacity:1}}
+@keyframes bobDn{0%,100%{transform:translateY(0); opacity:.5}50%{transform:translateY(5px); opacity:1}}
+#layerDetail{
+  max-width:820px; margin:20px auto 0; border-radius:16px; padding:18px 22px;
+  background:rgba(91,135,245,.1); border:1px solid rgba(91,135,245,.28);
+}
+#ldName{font-weight:700; font-size:15.5px; margin-bottom:6px}
+#ldEffect{font-size:13.5px; color:#a6b8d2; margin-bottom:14px}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip{
+  background:rgba(255,255,255,.07); border:1px solid rgba(140,180,255,.3);
+  color:#a9c8ff; border-radius:999px; padding:4px 13px; font-size:12.5px;
+  transition:.25s;
+}
+.chip:hover{background:rgba(91,135,245,.25); color:#fff; transform:translateY(-2px)}
+
+/* ============ 器件表 ============ */
+.tablewrap{overflow-x:auto; border-radius:14px; border:1px solid var(--line)}
+table{width:100%; border-collapse:collapse; font-size:13.5px; min-width:620px}
+th{background:rgba(91,135,245,.14); color:#d6e5ff; text-align:left; padding:11px 14px; font-weight:600; font-size:13px}
+td{padding:10px 14px; border-top:1px solid rgba(255,255,255,.06); color:#b6c6de}
+tr:hover td{background:rgba(255,255,255,.035)}
+td .price{color:var(--amber); font-weight:700}
+
+/* ============ 流程图 ============ */
+.rules{list-style:none; display:grid; gap:9px}
+.rules li{
+  background:rgba(255,255,255,.042); border:1px solid var(--line);
+  border-radius:12px; padding:10px 16px; cursor:pointer; font-size:14px;
+  transition:.22s;
+}
+.rules li:hover{border-color:var(--blue); transform:translateX(6px); background:rgba(91,135,245,.1)}
+.flow{display:flex; flex-direction:column; align-items:center; margin-top:26px}
+.fnode{
+  background:rgba(255,255,255,.05); border:1.5px solid rgba(91,135,245,.6);
+  border-radius:14px; padding:12px 26px; text-align:center; font-size:14.5px;
+  box-shadow:0 0 24px rgba(91,135,245,.18);
+}
+.fnode small{display:block; color:var(--muted); font-size:12px; margin-top:2px}
+.fnode.decision{border-color:rgba(255,194,71,.7); border-radius:24px; background:rgba(255,194,71,.1);
+  box-shadow:0 0 24px rgba(255,194,71,.2)}
+.farrow{color:rgba(140,180,255,.7); font-size:18px; padding:4px 0; animation:bob 2s ease-in-out infinite}
+.branches{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; width:100%; max-width:1000px; margin:6px 0}
+@media(max-width:900px){.branches{grid-template-columns:repeat(2,1fr)}}
+.branch{
+  background:rgba(255,255,255,.04); border:1.5px solid var(--line); border-radius:14px;
+  padding:12px; cursor:pointer; transition:.28s; text-align:left;
+}
+.branch:hover{border-color:var(--blue); transform:translateY(-4px)}
+.branch.open{border-color:var(--cyan); background:rgba(51,214,230,.1)}
+.branch .cond{font-weight:700; font-size:12.5px; color:var(--cyan)}
+.branch .act{font-size:13px; margin-top:3px}
+.bdetail{display:none; font-size:12.5px; color:var(--muted); margin-top:9px;
+  border-top:1px dashed rgba(255,255,255,.14); padding-top:9px; line-height:1.7}
+.branch.open .bdetail{display:block}
+.try{
+  margin-top:9px; background:linear-gradient(120deg,var(--blue),var(--cyan));
+  color:#06101f; border:none; border-radius:8px; padding:4px 13px;
+  font-size:12px; font-weight:700; cursor:pointer; transition:.25s;
+}
+.try:hover{transform:scale(1.06); box-shadow:0 0 20px rgba(51,214,230,.6)}
+.loopback{color:var(--muted); font-size:12.5px; padding:8px}
+
+/* ============ 模拟器 ============ */
+.sim{display:grid; grid-template-columns:1.25fr .75fr; gap:18px; margin-top:18px}
+@media(max-width:1000px){.sim{grid-template-columns:1fr}}
+
+.room{
+  position:relative; border-radius:20px; padding:16px; overflow:hidden;
+  background:linear-gradient(170deg, rgba(18,28,48,.95), rgba(10,16,30,.98));
+  border:1.5px solid rgba(140,180,255,.22);
+  box-shadow:inset 0 0 80px rgba(91,135,245,.08);
+}
+.room-top{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.rchip{
+  font-size:11.5px; border-radius:999px; padding:3px 11px;
+  background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--muted);
+  transition:.3s;
+}
+.rchip.warn{background:rgba(255,194,71,.16); border-color:rgba(255,194,71,.5); color:var(--amber)}
+.rchip.bad{background:rgba(251,128,128,.16); border-color:rgba(251,128,128,.5); color:var(--red)}
+.rchip.good{background:rgba(63,220,155,.14); border-color:rgba(63,220,155,.45); color:var(--green)}
+
+.zones{display:grid; grid-template-columns:1fr 1fr; gap:12px; position:relative; z-index:2}
+.zone{
+  background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.09);
+  border-radius:16px; padding:12px 10px; text-align:center; transition:.4s;
+}
+.zone.glow{border-color:rgba(255,194,71,.45); background:rgba(255,194,71,.07)}
+.zone-hd{display:flex; justify-content:space-between; align-items:center; font-size:12.5px; color:var(--muted); margin-bottom:4px; padding:0 4px}
+.pct{font-weight:800; color:#4b5a72; font-variant-numeric:tabular-nums; transition:.3s}
+.pct.on{color:var(--amber); text-shadow:0 0 14px rgba(255,194,71,.85)}
+
+.fixtures{display:flex; justify-content:center; gap:14px; padding:14px 0 6px}
+.fixture{position:relative; width:44px; height:44px; --b:0; --d:0s}
+.bulb{
+  position:relative; z-index:2; width:44px; height:44px; border-radius:50%;
+  background:radial-gradient(circle at 38% 32%, #2b3648, #131a26 78%);
+  border:1px solid rgba(255,255,255,.09);
+  transition:background .5s, box-shadow .5s, border-color .5s;
+  transition-delay:var(--d);
+}
+.fixture.lit .bulb{
+  background:radial-gradient(circle at 38% 32%, #fffdf0, #ffe066 42%, #f5a623 100%);
+  border-color:rgba(255,235,150,.9);
+  box-shadow:
+    0 0 calc(8px + var(--b) * 26px) calc(1px + var(--b) * 6px) rgba(255,194,71,.6),
+    0 0 calc(18px + var(--b) * 62px) calc(5px + var(--b) * 20px) rgba(255,194,71,.22);
+}
+.fixture::after{
+  content:""; position:absolute; inset:-20px; border-radius:50%; z-index:1;
+  background:radial-gradient(circle, rgba(255,194,71,.5), transparent 68%);
+  opacity:0; transition:opacity .5s; transition-delay:var(--d); pointer-events:none;
+}
+.fixture.lit::after{opacity:calc(var(--b) * .9)}
+.beam{
+  position:absolute; top:34px; left:50%; width:104px; height:96px;
+  transform:translateX(-50%); pointer-events:none;
+  background:linear-gradient(to bottom, rgba(255,194,71,.34), rgba(255,194,71,0) 78%);
+  clip-path:polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  filter:blur(3px); opacity:0; transition:opacity .55s; transition-delay:var(--d);
+}
+.fixture.lit .beam{opacity:calc(var(--b) * .85)}
+
+.zone-ft{font-size:11.5px; color:var(--muted); margin-top:6px; font-variant-numeric:tabular-nums}
+.sunlight{
+  position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:20px;
+  background:linear-gradient(102deg, rgba(255,236,179,.26), rgba(255,236,179,.05) 42%, transparent 62%);
+  opacity:0; transition:opacity .7s;
+}
+.students{
+  position:relative; z-index:2; margin-top:14px; text-align:center; font-size:22px;
+  letter-spacing:7px; min-height:34px; transition:.4s;
+}
+.students.empty{font-size:13px; letter-spacing:2px; color:var(--muted)}
+
+/* 控制面板 */
+.panel{display:flex; flex-direction:column; gap:14px}
+.pbox{
+  background:rgba(255,255,255,.04); border:1px solid var(--line);
+  border-radius:16px; padding:14px 16px;
+}
+.pbox h4{font-size:13px; color:#d6e5ff; margin-bottom:10px; font-weight:600; letter-spacing:.5px}
+#btnPeople{
+  width:100%; padding:11px; border-radius:12px; font-size:14.5px; font-weight:700;
+  cursor:pointer; border:1.5px solid var(--green); background:rgba(63,220,155,.14);
+  color:var(--green); transition:.3s;
+}
+#btnPeople:hover{background:rgba(63,220,155,.26); box-shadow:0 0 22px rgba(63,220,155,.35)}
+#btnPeople.nobody{border-color:var(--amber); background:rgba(255,194,71,.13); color:var(--amber)}
+#btnPeople.nobody:hover{background:rgba(255,194,71,.24); box-shadow:0 0 22px rgba(255,194,71,.35)}
+
+.prow{margin-bottom:12px}
+.prow:last-child{margin-bottom:0}
+.prow label{display:flex; justify-content:space-between; font-size:12.5px; color:#a6b8d2; margin-bottom:3px}
+.prow output{font-weight:800; color:var(--blue); font-variant-numeric:tabular-nums}
+input[type=range]{
+  width:100%; height:5px; border-radius:4px; appearance:none; -webkit-appearance:none;
+  background:linear-gradient(90deg, rgba(91,135,245,.85), rgba(51,214,230,.5));
+  outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+  background:#fff; border:3px solid var(--blue); cursor:pointer;
+  box-shadow:0 0 14px rgba(91,135,245,.9); transition:.2s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.18)}
+input[type=range]::-moz-range-thumb{
+  width:14px; height:14px; border-radius:50%; background:#fff;
+  border:3px solid var(--blue); cursor:pointer; box-shadow:0 0 14px rgba(91,135,245,.9);
+}
+
+.presets{display:grid; grid-template-columns:repeat(2,1fr); gap:8px}
+.preset{
+  padding:8px 6px; border-radius:10px; cursor:pointer; font-size:12.5px;
+  border:1px solid var(--line); background:rgba(255,255,255,.05); color:#b6c6de;
+  transition:.25s;
+}
+.preset:hover{border-color:var(--cyan); color:#fff; background:rgba(51,214,230,.14); transform:translateY(-2px)}
+.preset.active{border-color:var(--cyan); background:rgba(51,214,230,.2); color:#fff}
+
+.switch{display:flex; align-items:center; gap:9px; font-size:13px; color:#a6b8d2; cursor:pointer}
+.switch input{accent-color:var(--red); width:16px; height:16px; cursor:pointer}
+
+/* 仪表盘 */
+.dash{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px}
+@media(max-width:760px){.dash{grid-template-columns:repeat(2,1fr)}}
+.gauge{
+  background:rgba(255,255,255,.04); border:1px solid var(--line);
+  border-radius:14px; padding:14px; text-align:center; transition:.3s;
+}
+.gauge:hover{border-color:rgba(91,135,245,.45); transform:translateY(-3px)}
+.gauge .gv{font-size:23px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.2}
+.gauge .gl{font-size:11.5px; color:var(--muted); margin-top:3px}
+.gv.blue{color:var(--blue); text-shadow:0 0 18px rgba(91,135,245,.6)}
+.gv.green{color:var(--green); text-shadow:0 0 18px rgba(63,220,155,.6)}
+.gv.amber{color:var(--amber); text-shadow:0 0 18px rgba(255,194,71,.6)}
+.gv.violet{color:var(--violet); text-shadow:0 0 18px rgba(167,139,250,.6)}
+
+.sparkbox{margin-top:16px; background:rgba(255,255,255,.035); border:1px solid var(--line);
+  border-radius:14px; padding:14px 16px}
+.sparkbox .st{font-size:12.5px; color:var(--muted); margin-bottom:10px; display:flex; justify-content:space-between}
+.spark{display:flex; align-items:flex-end; gap:3px; height:64px}
+.spark i{
+  flex:1; min-width:2px; border-radius:2px 2px 0 0; display:block;
+  background:linear-gradient(180deg,#33d6e6,#5b87f5);
+  transition:height .45s cubic-bezier(.2,.8,.2,1); opacity:.85;
+}
+.spark i.hot{background:linear-gradient(180deg,#ffc247,#fb8080)}
+
+/* 日志 */
+.logwrap{margin-top:16px; background:rgba(255,255,255,.035); border:1px solid var(--line);
+  border-radius:16px; padding:14px 18px}
+.logwrap h4{font-size:13.5px; margin-bottom:10px; color:#d6e5ff}
+#log{max-height:210px; overflow:auto; scrollbar-width:thin}
+#log::-webkit-scrollbar{width:5px}
+#log::-webkit-scrollbar-thumb{background:rgba(91,135,245,.5); border-radius:3px}
+.log-item{
+  padding:6px 8px; border-bottom:1px dashed rgba(255,255,255,.07);
+  font-size:13px; display:flex; gap:10px; animation:fadeIn .35s ease;
+}
+@keyframes fadeIn{from{opacity:0; transform:translateY(-5px)}to{opacity:1; transform:none}}
+.lt{color:#67788f; font-size:11px; flex-shrink:0; font-family:Consolas,monospace; margin-top:3px}
+.t-good{color:#86e8c0} .t-warn{color:#ffd76a} .t-bad{color:#ffb3b3} .t-info{color:#a9c8ff}
+
+/* 节能对比 */
+.bars{display:flex; flex-direction:column; gap:16px; margin-top:18px}
+.barrow{display:grid; grid-template-columns:120px 1fr 92px; gap:14px; align-items:center; font-size:13.5px}
+@media(max-width:640px){.barrow{grid-template-columns:88px 1fr 70px; font-size:12.5px}}
+.bartrack{height:26px; border-radius:8px; background:rgba(255,255,255,.06); overflow:hidden; position:relative}
+.barfill{height:100%; border-radius:8px; width:0; transition:width 1.6s cubic-bezier(.16,1,.3,1)}
+.barfill.old{background:linear-gradient(90deg,#fb8080,#fb923c)}
+.barfill.new{background:linear-gradient(90deg,#5b87f5,#33d6e6)}
+.barval{text-align:right; font-weight:800; font-variant-numeric:tabular-nums}
+
+/* 场景按钮 */
+.scenarios{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px}
+@media(max-width:860px){.scenarios{grid-template-columns:1fr 1fr}}
+.scn{
+  background:rgba(255,255,255,.045); border:1.5px solid var(--line); border-radius:12px;
+  padding:11px 14px; cursor:pointer; font-size:13.5px; color:#b6c6de;
+  transition:.25s; text-align:left; font-family:inherit;
+}
+.scn:hover{border-color:var(--amber); transform:translateY(-3px); color:#fff}
+.scn.active{border-color:var(--amber); background:rgba(255,194,71,.14); color:var(--amber)}
+.scnexp{
+  margin-top:14px; background:rgba(91,135,245,.1); border:1px solid rgba(91,135,245,.28);
+  border-radius:14px; padding:15px 18px; font-size:13.5px; color:#b6c6de; min-height:62px;
+}
+.scnexp b{color:#fff}
+
+/* 隐私提示 */
+.privbox{
+  background:rgba(251,128,128,.09); border:1.5px dashed rgba(251,128,128,.42);
+  border-radius:16px; padding:16px 20px; font-size:14px; margin-bottom:18px; color:#f0c4c4;
+}
+.privbox b{color:#fff}
+
+/* 页脚 */
+footer{text-align:center; color:#67788f; font-size:12.5px; padding:14px 0 44px}
+footer span{color:var(--blue)}
+
+/* ============================================================
+   九、思维导图
+   ============================================================ */
+.mm-wrap{
+  position:relative; width:100%; border-radius:20px; overflow:hidden;
+  border:1px solid var(--line);
+  background:
+    radial-gradient(680px 460px at 22% 42%, rgba(91,135,245,.10), transparent 66%),
+    radial-gradient(620px 420px at 84% 62%, rgba(51,214,230,.07), transparent 66%),
+    linear-gradient(160deg, rgba(13,22,40,.92), rgba(7,10,18,.96));
+  box-shadow:inset 0 0 90px rgba(91,135,245,.07);
+}
+.mm-wrap::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(140,180,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140,180,255,.045) 1px, transparent 1px);
+  background-size:38px 38px;
+  mask-image:radial-gradient(ellipse at 50% 50%, #000 40%, transparent 82%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 50%, #000 40%, transparent 82%);
+}
+#mindmap{position:relative; display:block; width:100%; height:auto; z-index:1}
+.mm-link{
+  fill:none; stroke-width:2; stroke-linecap:round;
+  stroke-dasharray:var(--len); stroke-dashoffset:var(--len);
+  transition:stroke-dashoffset 1.1s cubic-bezier(.16,1,.3,1);
+  transition-delay:var(--d,0s);
+}
+.mm-ready .mm-link{stroke-dashoffset:0}
+.mm-node{
+  opacity:0; transform-box:fill-box; transform-origin:center;
+  transform:scale(.86); transition:opacity .55s ease, transform .55s cubic-bezier(.16,1,.3,1);
+  transition-delay:var(--d,0s); cursor:pointer;
+}
+.mm-ready .mm-node{opacity:1; transform:scale(1)}
+.mm-node:hover .mm-box{filter:brightness(1.28)}
+.mm-node .mm-box{transition:filter .25s, stroke-width .25s}
+.mm-node text{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; user-select:none}
+.mm-legend{display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:14px; font-size:12px; color:var(--muted)}
+.mm-legend i{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:middle}
+
+/* ============================================================
+   十、实时仿真演示
+   ============================================================ */
+
+/* --- 架构链路 --- */
+.arch-flow{
+  display:flex;align-items:stretch;gap:0;flex-wrap:wrap;
+  margin-top:18px;padding:12px;border-radius:16px;
+  background:rgba(148,178,235,.032);border:1px solid var(--line);
+}
+.arch-node{
+  position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;
+  flex:1 1 0;min-width:0;padding:10px 12px 12px;border-radius:11px;
+  border:1px solid var(--line);background:rgba(148,178,235,.04);
+  transition:border-color .34s,background .34s,box-shadow .34s;
+}
+.arch-node .an-i{
+  position:absolute;top:6px;right:8px;font-size:9px;color:var(--faint);
+  letter-spacing:.6px;font-variant-numeric:tabular-nums;opacity:.75;
+}
+.arch-node b{
+  font-size:11.8px;color:var(--ink-2);font-family:Consolas,monospace;
+  letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:color .34s;
+}
+.arch-node em{
+  font-size:10px;font-style:normal;color:var(--faint);letter-spacing:.3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .34s;
+}
+.arch-node .an-dot{
+  position:absolute;left:12px;bottom:6px;width:4px;height:4px;border-radius:50%;
+  background:var(--faint);opacity:.3;transition:.34s;
+}
+.arch-node.live{
+  border-color:rgba(51,214,230,.55);background:rgba(51,214,230,.1);
+  box-shadow:0 0 20px rgba(51,214,230,.18),inset 0 0 0 1px rgba(51,214,230,.08);
+}
+.arch-node.live b{color:#eafcff}
+.arch-node.live em{color:var(--cyan)}
+.arch-node.live .an-dot{background:var(--cyan);opacity:1;box-shadow:0 0 7px var(--cyan)}
+.arch-node.hub{
+  margin-left:10px;border-style:dashed;border-color:rgba(167,139,250,.38);
+  background:rgba(167,139,250,.045);
+}
+.arch-node.hub b{color:#c9bdfd}
+.arch-node.hub.live{
+  border-style:solid;border-color:rgba(167,139,250,.7);
+  background:rgba(167,139,250,.14);box-shadow:0 0 22px rgba(167,139,250,.22);
+}
+.arch-node.hub.live b{color:#efe9ff}
+.arch-node.hub.live em{color:var(--violet)}
+.arch-node.hub.live .an-dot{background:var(--violet);box-shadow:0 0 7px var(--violet)}
+.arch-arrow{
+  flex:0 0 18px;display:flex;align-items:center;justify-content:center;
+  color:var(--faint);font-size:12px;user-select:none;opacity:.55;
+}
+@media(max-width:860px){
+  .arch-arrow{flex:0 0 10px}
+  .arch-node{flex:1 1 29%;min-width:94px}
+  .arch-node.hub{margin-left:0;flex:1 1 100%;margin-top:8px}
+}
+
+/* --- 画布 + 串口 --- */
+.demo-grid{display:grid;grid-template-columns:1.14fr 1fr;gap:16px;margin-top:16px;align-items:start}
+@media(max-width:1040px){.demo-grid{grid-template-columns:1fr}}
+
+.demo-stage{
+  position:relative;border-radius:18px;overflow:hidden;
+  background:radial-gradient(130% 105% at 50% -8%,#0e1829 0%,#080d18 54%,#04070d 100%);
+  border:1px solid var(--line-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055),inset 0 0 120px rgba(91,135,245,.10),0 18px 48px rgba(0,0,0,.46);
+}
+.stage-canvas{position:relative;line-height:0}
+#isoCanvas{display:block;width:100%;height:auto}
+
+.stage-hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
+.stage-hud span{
+  font-size:11px;padding:3px 10px;border-radius:999px;letter-spacing:.2px;line-height:1.6;
+  background:rgba(5,9,16,.8);border:1px solid var(--line);color:var(--muted);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-variant-numeric:tabular-nums;
+  transition:color .32s,border-color .32s,background .32s;
+}
+.stage-hud span.on{color:var(--amber);border-color:rgba(255,194,71,.46);background:rgba(255,194,71,.13)}
+.stage-hud span.cool{color:var(--cyan);border-color:rgba(51,214,230,.44);background:rgba(51,214,230,.11)}
+.stage-hud span.off{color:var(--red);border-color:rgba(251,128,128,.46);background:rgba(251,128,128,.12)}
+
+.stage-badge{
+  position:absolute;right:10px;bottom:10px;z-index:3;
+  font-size:10.5px;color:var(--faint);letter-spacing:.7px;line-height:1;
+}
+
+.stage-legend{
+  display:flex;align-items:center;gap:13px;flex-wrap:wrap;
+  padding:9px 14px;border-top:1px solid var(--line);background:rgba(148,178,235,.022);
+  font-size:11.5px;color:var(--dim);line-height:1.5;
+}
+.stage-legend span{display:inline-flex;align-items:center;white-space:nowrap}
+.stage-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;flex-shrink:0}
+.lg-a i{background:var(--amber);box-shadow:0 0 8px rgba(255,194,71,.65)}
+.lg-b i{background:var(--cyan);box-shadow:0 0 8px rgba(51,214,230,.65)}
+.lg-t i{background:transparent;border:1px dashed var(--dim);border-radius:0}
+.stage-legend b{color:var(--ink-2);font-weight:600;font-variant-numeric:tabular-nums}
+.stage-legend .lg-push{margin-left:auto}
+
+.demo-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+.console-box{
+  background:#050810;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.con-bar{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:7px 12px;font-size:11.5px;color:var(--muted);
+  background:rgba(148,178,235,.055);border-bottom:1px solid var(--line);
+  font-family:Consolas,monospace;
+}
+.con-bar b{color:var(--green);font-weight:600;transition:color .3s}
+.con-bar b.warn{color:var(--amber)}
+.con-bar b.bad{color:var(--red)}
+#serial{
+  height:318px;overflow-y:auto;padding:8px 12px;
+  font-family:Consolas,"Courier New",monospace;font-size:11.2px;line-height:1.9;
+  scrollbar-width:thin;
+}
+#serial::-webkit-scrollbar{width:5px}
+#serial::-webkit-scrollbar-thumb{background:rgba(91,135,245,.45);border-radius:3px}
+.sl{animation:fadeIn .3s ease}
+.sl .tm{color:#4a5b73;margin-right:7px}
+.sl .md{
+  display:inline-block;min-width:60px;margin-right:6px;
+  font-size:10.4px;color:#54657d;letter-spacing:.3px;
+}
+.c-dim{color:#71849f}
+.c-info{color:#96bcff}
+.c-good{color:#86e8c0}
+.c-warn{color:#ffd76a}
+.c-bad{color:#ffb3b3}
+.c-net{color:#a8d98a}
+
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mt{
+  padding:10px 12px;border-radius:11px;
+  background:rgba(148,178,235,.045);border:1px solid var(--line);
+  transition:border-color .3s,background .3s;
+}
+.mt span{display:block;font-size:10px;color:var(--faint);letter-spacing:.5px;margin-bottom:4px}
+.mt b{
+  font-size:15px;font-weight:700;color:var(--ink-2);
+  font-variant-numeric:tabular-nums;letter-spacing:-.2px;
+  transition:color .3s;
+}
+.mt.hot{border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.055)}
+.mt.hot b{color:var(--amber)}
+
+/* --- 代码工作台 --- */
+.workbench{
+  display:grid;grid-template-columns:184px minmax(0,1fr);
+  margin-top:16px;border-radius:16px;overflow:hidden;
+  border:1px solid var(--line);background:#06090f;
+  box-shadow:0 16px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.04);
+}
+@media(max-width:860px){.workbench{grid-template-columns:1fr}}
+
+.wb-tree{
+  display:flex;flex-direction:column;gap:1px;
+  padding:10px 8px;border-right:1px solid var(--line);
+  background:rgba(148,178,235,.028);min-width:0;
+}
+@media(max-width:860px){
+  .wb-tree{flex-direction:row;overflow-x:auto;border-right:none;
+    border-bottom:1px solid var(--line);padding:8px;gap:4px}
+}
+.wb-root{
+  padding:2px 9px 9px;font-size:10.5px;color:var(--faint);
+  font-family:Consolas,monospace;letter-spacing:.3px;white-space:nowrap;
+}
+.wb-root span{color:#3f4f66}
+@media(max-width:860px){.wb-root{display:none}}
+
+.wb-file{
+  display:flex;align-items:center;gap:7px;
+  padding:7px 9px;border-radius:9px;border:1px solid transparent;
+  background:transparent;color:var(--dim);font-family:Consolas,monospace;
+  font-size:11.4px;cursor:pointer;text-align:left;white-space:nowrap;
+  transition:background .2s,color .2s,border-color .2s;
+}
+.wb-file:hover{background:rgba(148,178,235,.07);color:var(--ink-2)}
+.wb-file:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.wb-file.on{
+  background:rgba(91,135,245,.16);border-color:rgba(91,135,245,.4);color:#e6f0ff;
+}
+.wb-file .ft{width:6px;height:6px;border-radius:2px;flex-shrink:0;background:var(--faint)}
+.wb-file em{
+  margin-left:auto;font-style:normal;font-size:9.5px;color:var(--faint);
+  font-variant-numeric:tabular-nums;opacity:.8;
+}
+.wb-file.on em{color:var(--cyan);opacity:1}
+.wb-file[data-f="config"] .ft{background:#5f7086}
+.wb-file[data-f="sensors"] .ft{background:var(--cyan)}
+.wb-file[data-f="rule"] .ft{background:var(--amber)}
+.wb-file[data-f="actuator"] .ft{background:var(--green)}
+.wb-file[data-f="net"] .ft{background:var(--violet)}
+.wb-file[data-f="main"] .ft{background:var(--blue)}
+
+.wb-main{display:flex;flex-direction:column;min-width:0}
+.wb-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 14px;border-bottom:1px solid var(--line);
+  background:rgba(148,178,235,.045);
+  font-size:11.4px;font-family:Consolas,monospace;
+}
+.wb-path{color:var(--ink-2);white-space:nowrap}
+.wb-tag{
+  font-size:10.5px;padding:2px 9px;border-radius:999px;white-space:nowrap;
+  border:1px solid var(--line);color:var(--dim);background:rgba(148,178,235,.05);
+  font-family:inherit;
+}
+.wb-jump{
+  font-size:10.5px;color:var(--cyan);opacity:0;transition:opacity .3s;
+  font-family:inherit;white-space:nowrap;
+}
+.wb-jump.show{opacity:1}
+.wb-bar > em{
+  margin-left:auto;font-style:normal;color:var(--faint);font-size:10.5px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+
+#codeView{position:relative;min-height:0}
+.code-stage{overflow:hidden}
+.code-pane{
+  margin:0;padding:10px 0;
+  font-family:Consolas,"Courier New",monospace;
+  font-size:11.6px;line-height:1.78;
+  overflow:auto;max-height:472px;color:#7d93b4;
+  scrollbar-width:thin;
+}
+.code-pane[hidden]{display:none}
+.code-pane::-webkit-scrollbar{width:6px;height:6px}
+.code-pane::-webkit-scrollbar-thumb{background:rgba(91,135,245,.42);border-radius:3px}
+.code-pane .ln{
+  display:block;padding:0 16px 0 8px;white-space:pre;
+  border-left:2px solid transparent;
+  transition:background .16s,color .16s,border-color .16s;
+}
+.code-pane .ln .no{
+  display:inline-block;width:22px;color:#4a5b73;text-align:right;margin-right:12px;
+  user-select:none;
+}
+.code-pane .ln.on{
+  background:linear-gradient(90deg,rgba(91,135,245,.24),rgba(51,214,230,.05) 70%,transparent);
+  border-left-color:var(--cyan);color:#e6f0ff;
+}
+.code-pane .ln.on .no{color:var(--cyan)}
+
+.c-kw{color:#c792ea}
+.c-fn{color:#8fb4ff}
+.c-num{color:#f78c6c}
+.c-str{color:#c3e88d}
+.c-cmt{color:#6b7f9c}
+.c-var{color:#ffcb6b}
+.c-op{color:#89ddff}
+
+/* --- 思维导图区 --- */
+.mind-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:980px){.mind-grid{grid-template-columns:1fr}}
+
+.mind-card{
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  background:rgba(148,178,235,.032);
+  transition:border-color .3s;
+}
+.mind-card:hover{border-color:var(--line-2)}
+.mind-head{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 13px;border-bottom:1px solid var(--line);
+  background:rgba(148,178,235,.03);
+}
+.mind-head i{width:5px;height:5px;border-radius:50%;background:var(--cyan);flex-shrink:0;box-shadow:0 0 6px rgba(51,214,230,.55)}
+.mind-head b{font-size:12.2px;color:var(--ink-2);font-weight:600;letter-spacing:.2px}
+.mind-head em{margin-left:auto;font-style:normal;font-size:9.8px;color:var(--faint);letter-spacing:.5px;white-space:nowrap}
+.mind-body{padding:13px 14px}
+
+/* ① 数据流 */
+.mflow{display:flex;align-items:center;gap:0;overflow-x:auto;padding-bottom:2px}
+.mflow-step{
+  flex:1 1 0;min-width:78px;text-align:center;
+  padding:7px 3px;border-radius:9px;border:1px solid transparent;
+  transition:.32s;
+}
+.mflow-step span{display:block;font-size:9.2px;color:var(--faint);letter-spacing:.2px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mflow-step b{display:block;font-size:13.4px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:-.3px;white-space:nowrap;transition:color .32s}
+.mflow-step u{display:block;font-size:8.8px;color:var(--faint);text-decoration:none;margin-top:2px;font-family:Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.mflow-step.on{border-color:rgba(51,214,230,.35);background:rgba(51,214,230,.075)}
+.mflow-step.on b{color:var(--cyan)}
+.mflow-step.hot{border-color:rgba(255,194,71,.4);background:rgba(255,194,71,.085)}
+.mflow-step.hot b{color:var(--amber)}
+.mflow-arrow{flex:0 0 12px;text-align:center;color:var(--faint);font-size:10px;opacity:.45;user-select:none}
+
+/* ② 决策树 */
+.mtree{font-family:Consolas,monospace;font-size:11px;line-height:1.85;color:var(--dim)}
+.mtree-row{
+  display:flex;align-items:baseline;gap:5px;
+  padding:1px 6px;border-radius:6px;transition:.32s;
+}
+.mtree-row .br{color:var(--faint);flex-shrink:0;user-select:none;opacity:.75}
+.mtree-row .tx{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtree-row .vl{color:var(--ink-2);font-variant-numeric:tabular-nums;transition:color .32s}
+.mtree-row .tg{
+  margin-left:auto;flex-shrink:0;font-size:9.2px;color:var(--faint);
+  font-variant-numeric:tabular-nums;transition:color .32s;
+}
+.mtree-row.d1{padding-left:6px}
+.mtree-row.d2{padding-left:18px}
+.mtree-row.d3{padding-left:34px}
+.mtree-row.live{background:rgba(51,214,230,.1);color:#dff9ff}
+.mtree-row.live .vl,.mtree-row.live .br{color:var(--cyan)}
+.mtree-row.live .tg{color:var(--cyan)}
+.mtree-row.dead{opacity:.32}
+
+/* ③ 状态机 */
+.mfsm{display:flex;align-items:center;gap:4px;flex-wrap:wrap;row-gap:10px}
+.mfsm-node{
+  flex:0 0 auto;padding:7px 13px;border-radius:10px;
+  border:1px solid var(--line);background:rgba(148,178,235,.04);
+  text-align:center;transition:.34s;
+}
+.mfsm-node b{display:block;font-family:Consolas,monospace;font-size:11.6px;color:var(--dim);transition:color .34s}
+.mfsm-node span{display:block;font-size:9px;color:var(--faint);margin-top:1px;white-space:nowrap}
+.mfsm-node.live{
+  border-color:rgba(255,194,71,.6);background:rgba(255,194,71,.13);
+  box-shadow:0 0 16px rgba(255,194,71,.16);
+}
+.mfsm-node.live b{color:var(--amber)}
+.mfsm-node.live span{color:rgba(255,194,71,.8)}
+.mfsm-link{
+  flex:1 1 18px;min-width:14px;text-align:center;
+  font-size:8.8px;color:var(--faint);line-height:1.25;transition:color .34s;
+}
+.mfsm-link::before{content:'';display:block;height:1px;background:var(--line-2);margin:0 1px 3px}
+.mfsm-link.live{color:var(--amber)}
+.mfsm-link.live::before{background:rgba(255,194,71,.55)}
+
+/* ④ 分层职责 */
+.mlayers{display:flex;flex-direction:column;gap:3px}
+.mlayer{
+  display:grid;grid-template-columns:74px minmax(0,1fr);gap:9px;align-items:baseline;
+  padding:5px 8px;border-radius:8px;border:1px solid transparent;
+  transition:.3s;
+}
+.mlayer b{font-family:Consolas,monospace;font-size:10.4px;color:var(--dim);font-weight:400;white-space:nowrap;transition:color .3s}
+.mlayer span{font-size:10.6px;color:var(--faint);line-height:1.5;transition:color .3s}
+.mlayer span i{font-style:normal;color:var(--dim);transition:color .3s}
+.mlayer.live{border-color:rgba(91,135,245,.38);background:rgba(91,135,245,.085)}
+.mlayer.live b{color:var(--blue)}
+.mlayer.live span{color:var(--ink-2)}
+.mlayer.live span i{color:#cfe0ff}
+
+/* 文件锁定按钮 */
+.wb-lock{
+  margin-left:6px;flex-shrink:0;
+  padding:2px 9px;border-radius:7px;
+  border:1px solid var(--line);background:rgba(148,178,235,.05);
+  color:var(--dim);font-size:10px;cursor:pointer;font-family:inherit;
+  letter-spacing:.2px;transition:.2s;white-space:nowrap;
+}
+.wb-lock:hover{border-color:var(--line-2);color:var(--ink-2)}
+.wb-lock:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.wb-lock[aria-pressed="true"]{
+  border-color:rgba(255,194,71,.5);background:rgba(255,194,71,.12);color:var(--amber);
+}
+.wb-lock[aria-pressed="true"]:hover{background:rgba(255,194,71,.18)}
+
+/* --- 控制区 --- */
+.demo-ctrl{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:12px 14px;align-items:end;
+  margin-top:16px;padding:16px 18px;border-radius:16px;
+  background:rgba(148,178,235,.045);border:1px solid var(--line);
+}
+@media(max-width:1040px){.demo-ctrl{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.demo-ctrl{grid-template-columns:1fr}}
+.demo-ctrl .prow{margin-bottom:0}
+.demo-ctrl .prow .scale{
+  display:flex;justify-content:space-between;font-size:10px;color:var(--faint);
+  margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:.3px;
+}
+#btnRun,#btnOff{
+  padding:11px 18px;border-radius:12px;font-size:13px;font-weight:700;
+  cursor:pointer;transition:.26s;white-space:nowrap;font-family:inherit;
+}
+#btnRun{
+  border:1.5px solid var(--blue);
+  background:linear-gradient(120deg,rgba(91,135,245,.24),rgba(51,214,230,.17));
+  color:#d3e2ff;
+}
+#btnRun:hover{background:linear-gradient(120deg,var(--blue),var(--cyan));color:#04101f;
+  box-shadow:0 0 28px rgba(51,214,230,.5);transform:translateY(-2px)}
+#btnRun:active{transform:scale(.97)}
+#btnOff{
+  border:1.5px solid var(--line-2);background:rgba(148,178,235,.05);color:var(--dim);
+}
+#btnOff:hover{border-color:var(--red);color:var(--red);background:rgba(251,128,128,.1)}
+#btnOff[aria-pressed="true"]{
+  border-color:var(--red);background:rgba(251,128,128,.16);color:var(--red);
+  box-shadow:0 0 22px rgba(251,128,128,.28);
+}
+.ctrl-presets{
+  display:flex;gap:6px;grid-column:1/-1;flex-wrap:wrap;align-items:center;
+  padding-top:10px;border-top:1px dashed rgba(148,178,235,.14);
+}
+.ctrl-presets .lbl{font-size:11.5px;color:var(--faint);margin-right:2px;letter-spacing:.4px}
+.pbtn{
+  padding:5px 12px;border-radius:999px;font-size:11.5px;cursor:pointer;font-family:inherit;
+  border:1px solid var(--line);background:rgba(148,178,235,.05);color:var(--dim);
+  transition:.22s;
+}
+.pbtn:hover{border-color:var(--cyan);color:var(--ink-2);background:rgba(51,214,230,.1)}
+.pbtn.active{border-color:var(--cyan);background:rgba(51,214,230,.16);color:var(--ink)}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important; animation-iteration-count:1 !important;
+    transition-duration:.01ms !important; scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div id="progressBar"></div>
+
+<!-- ============ 顶部 ============ -->
+<header class="hero">
+  <div class="hbadge">初二信息科技 · 物联网课程作业</div>
+  <h1><span class="grad">💡 分区自动照明系统</span></h1>
+  <p class="sub">智慧教室 · 让每一束光都恰到好处，只在需要的地方亮到需要的亮度</p>
+  <div class="hstats">
+    <span class="hstat">🧱 三层架构</span>
+    <span class="hstat">⚙️ 4 条核心规则</span>
+    <span class="hstat">💰 单教室约 ¥330</span>
+    <span class="hstat">🔋 预计省电 <b id="statSave">62</b>%</span>
+    <span class="hstat">🎮 可交互模拟器</span>
+    <span class="hstat">🎬 代码实时仿真</span>
+  </div>
+</header>
+
+<nav id="topnav">
+  <a class="navlink" href="#s1">设计缘起</a>
+  <a class="navlink" href="#s2">三层架构</a>
+  <a class="navlink" href="#s3">器件清单</a>
+  <a class="navlink" href="#s4">工作流程</a>
+  <a class="navlink" href="#sim">灯光模拟器 🎮</a>
+  <a class="navlink" href="#s5">节能测算</a>
+  <a class="navlink" href="#s6">安全隐私</a>
+  <a class="navlink" href="#s7">应急设计</a>
+  <a class="navlink" href="#s9">思维导图</a>
+  <a class="navlink" href="#s10">仿真演示 🎬</a>
+</nav>
+
+<main>
+
+<!-- ============ 一、设计缘起 ============ -->
+<section id="s1">
+  <h2 class="reveal">一、设计缘起</h2>
+  <p class="secsub reveal" style="--d:.06s">
+    教室的灯，看起来是件小事，其实是每天浪费最多电的地方。下面这些问题我们班都真实遇到过 —— 点卡片翻面看解决办法 👇
+  </p>
+
+  <div class="grid3">
+    <div class="flip reveal" style="--d:.1s" onclick="this.classList.toggle('flipped')">
+      <div class="flip-inner">
+        <div class="face front">
+          <div class="ft">😅 晴天正午，灯还全开着</div>
+          <div class="fd">靠窗那两排被太阳晒得发亮，灯管却一盏不落地全亮着，纯粹在给太阳"加戏"。</div>
+        </div>
+        <div class="face back">
+          <div class="ft">✅ 分区调光</div>
+          <div class="fd">靠窗侧和靠走廊侧各装一个光照传感器，哪边暗就开哪边，亮度还能按需 0～100% 连续调。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip reveal" style="--d:.16s" onclick="this.classList.toggle('flipped')">
+      <div class="flip-inner">
+        <div class="face front">
+          <div class="ft">😅 放学后灯亮一整晚</div>
+          <div class="fd">值日生走得急，最后一个人也忘了关灯，第二天早自习进门灯还亮着，白白浪费十几个小时。</div>
+        </div>
+        <div class="face back">
+          <div class="ft">✅ 人走灯灭</div>
+          <div class="fd">双人体传感器确认无人后延时 3 分钟关灯，既不会误关，也不会让灯陪你通宵。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip reveal" style="--d:.22s" onclick="this.classList.toggle('flipped')">
+      <div class="flip-inner">
+        <div class="face front">
+          <div class="ft">😅 开关装在门口，谁都不愿动</div>
+          <div class="fd">坐在后排的人觉得暗，但开关在前门，中间隔着三十张桌子，索性将就着看黑板。</div>
+        </div>
+        <div class="face back">
+          <div class="ft">✅ 全自动，零操作</div>
+          <div class="fd">灯自己判断亮不亮，同学和老师一次都不用碰开关 —— 真正的"零学习成本"。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="flip-hint">👆 点一下卡片翻面，再点一下翻回来</p>
+
+  <div class="goal reveal" style="--d:.08s">
+    设计目标：哪边暗开哪边 · 没人就关灯 · 亮到刚好够用
+  </div>
+
+  <h3 class="reveal">💡 三个小心思</h3>
+  <div class="grid3">
+    <div class="card reveal" style="--d:.06s">
+      <div class="ft">☀️ 双光照传感器</div>
+      <div class="fd">靠窗、靠走廊各一个。实测晴天正午靠窗侧照度能到 800 lux，而走廊侧只有 150 lux —— 一刀切全开全关，实在太浪费。</div>
+    </div>
+    <div class="card reveal" style="--d:.12s">
+      <div class="ft">🎚️ 连续调光，不是开关</div>
+      <div class="fd">灯不是只有"全亮"和"全灭"两档。缺多少光就补多少，用可控硅调光模块把亮度切成 0～100%，眼睛舒服，电也省。</div>
+    </div>
+    <div class="card reveal" style="--d:.18s">
+      <div class="ft">🛡️ 双人体传感器串联</div>
+      <div class="fd">两个红外都要检测到人才算"有人"，而且装在天花板朝下、不对着门窗 —— 走廊上路过的人不会被误判成教室里有人。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 二、三层架构 ============ -->
+<section id="s2">
+  <h2 class="reveal">二、物联网三层架构设计</h2>
+  <p class="secsub reveal" style="--d:.06s">点每一层可以看详细介绍（数据往上走，指令往下发）</p>
+
+  <div class="layers">
+    <div class="layer app reveal" data-layer="app" onclick="setLayer('app')">
+      <div class="lbar"></div>
+      <div><div class="lname">③ 应用层</div><div class="ltag">看得见，管得住</div></div>
+      <div class="licons">🖥️📱📟</div>
+    </div>
+    <div class="linkrow"><span class="link"><span class="dot">▲</span> 照度数据上传</span><span class="link dn"><span class="dot">▼</span> 亮度指令下发</span></div>
+
+    <div class="layer net reveal" style="--d:.08s" data-layer="net" onclick="setLayer('net')">
+      <div class="lbar"></div>
+      <div><div class="lname">② 网络层</div><div class="ltag">传得上，断网也能撑</div></div>
+      <div class="licons">📡🧠</div>
+    </div>
+    <div class="linkrow"><span class="link"><span class="dot">▲</span> 照度数据上传</span><span class="link dn"><span class="dot">▼</span> 亮度指令下发</span></div>
+
+    <div class="layer sense reveal" style="--d:.16s" data-layer="sense" onclick="setLayer('sense')">
+      <div class="lbar"></div>
+      <div><div class="lname">① 感知层</div><div class="ltag">感觉每一寸光</div></div>
+      <div class="licons">🌞🚶📐</div>
+    </div>
+  </div>
+
+  <div id="layerDetail" class="reveal" style="--d:.1s">
+    <div id="ldName"></div>
+    <div id="ldEffect"></div>
+    <div class="chips" id="ldDevs"></div>
+  </div>
+</section>
+
+<!-- ============ 三、器件清单 ============ -->
+<section id="s3">
+  <h2 class="reveal">三、核心器件清单</h2>
+  <p class="secsub reveal" style="--d:.06s">
+    整间教室的照明改造，用的都是网上几十块钱能买到的成熟模块，不需要定制开发。
+  </p>
+
+  <div class="tablewrap reveal" style="--d:.1s">
+    <table>
+      <thead>
+        <tr><th>器件</th><th>推荐型号</th><th>数量</th><th>单价</th><th>作用</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>光照传感器</td><td>BH1750（数字式）</td><td>2</td><td class="price">¥12</td><td>分别测靠窗侧 / 靠走廊侧照度，精度 1 lux</td></tr>
+        <tr><td>人体红外传感器</td><td>HC-SR501</td><td>2</td><td class="price">¥9</td><td>两个同时触发才算"有人"，防走廊误判</td></tr>
+        <tr><td>主控模块</td><td>ESP32（乐鑫·国产）</td><td>1</td><td class="price">¥35</td><td>采集数据、跑判断逻辑、自带 WiFi</td></tr>
+        <tr><td>调光模块</td><td>可控硅调光器 220V</td><td>2</td><td class="price">¥45</td><td>把灯的亮度连续调到 0～100%</td></tr>
+        <tr><td>固态继电器</td><td>SSR-10DA</td><td>2</td><td class="price">¥28</td><td>无触点通断，寿命长、无火花、无噪声</td></tr>
+        <tr><td>楼层网关</td><td>树莓派 Zero 2W</td><td>1 / 层</td><td class="price">¥220</td><td>本地做决策，断网时接管（按 6 间教室分摊约 ¥37）</td></tr>
+        <tr><td colspan="3"><b>单间教室合计</b></td><td class="price">≈ ¥330</td><td>含线材、控制盒、安装辅料</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid3" style="margin-top:16px">
+    <div class="card reveal" style="--d:.05s">
+      <div class="ft">🇨🇳 自主可控</div>
+      <div class="fd">ESP32 是乐鑫（中国）的芯片，网关系统跑国产 RT-Thread，数据存在国内服务器上。</div>
+    </div>
+    <div class="card reveal" style="--d:.11s">
+      <div class="ft">🔌 改造不动主线路</div>
+      <div class="fd">只在原有灯管回路上串一个调光模块，不改配电箱、不拆吊顶，一个下午就能装完一间教室。</div>
+    </div>
+    <div class="card reveal" style="--d:.17s">
+      <div class="ft">🛠️ 坏了能手动</div>
+      <div class="fd">控制系统坏了，墙上原来的开关照样能用 —— 保证极端情况下教室不会黑着上课。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 四、工作流程 ============ -->
+<section id="s4">
+  <h2 class="reveal">四、工作流程与判断规则</h2>
+  <p class="secsub reveal" style="--d:.06s">
+    整个系统就是"采集 → 上传 → 判断 → 执行"不停地循环。点下面的规则可以跳到流程图对应分支，再点「去模拟器试试」能直接看效果。
+  </p>
+
+  <ul class="rules reveal" style="--d:.1s">
+    <li class="ruleitem" data-rule="r1">① 有人，且某侧照度 &lt; 300 lux → 只把那一侧的灯调到对应亮度</li>
+    <li class="ruleitem" data-rule="r2">② 两侧照度都 ≥ 300 lux → 全部关灯（太阳已经够亮了）</li>
+    <li class="ruleitem" data-rule="r3">③ 双传感器都检测不到人 → 延时 3 分钟关灯</li>
+    <li class="ruleitem" data-rule="r4">④ 传感器数据超时未上报 → 判定故障，灯保底常亮 + 生成报修单</li>
+  </ul>
+
+  <div class="flow">
+    <div class="fnode reveal">① 传感器采集<small>靠窗照度 / 走廊照度 / 双人体信号，每 5 秒一轮</small></div>
+    <div class="farrow">↓</div>
+    <div class="fnode needs-cloud reveal">② 网关汇总，MQTT 上传<small>断网时这一步变成"先存本地"</small></div>
+    <div class="farrow">↓</div>
+    <div class="fnode decision reveal">③ 判断中心<small>四条规则同时看</small></div>
+    <div class="farrow">↓</div>
+
+    <div class="branches">
+      <div class="branch" data-rule="r1" id="br-r1">
+        <div class="cond">有人 && 某侧暗</div>
+        <div class="act">分区调光</div>
+        <div class="bdetail">
+          亮度 = (300 − 实测照度) ÷ 300 × 100%，不足的部分才补，实测照度越低灯越亮。<br>
+          <button class="try" data-preset="r1">▶ 去模拟器试试</button>
+        </div>
+      </div>
+      <div class="branch" data-rule="r2" id="br-r2">
+        <div class="cond">两侧都够亮</div>
+        <div class="act">全部关灯</div>
+        <div class="bdetail">
+          晴天正午靠窗侧常达 800 lux，早已超过 300 lux 标准，这时两侧灯都应熄灭，一度电都不浪费。<br>
+          <button class="try" data-preset="r2">▶ 去模拟器试试</button>
+        </div>
+      </div>
+      <div class="branch" data-rule="r3" id="br-r3">
+        <div class="cond">两个传感器都没人</div>
+        <div class="act">延时 3 分钟关灯</div>
+        <div class="bdetail">
+          加一个 3 分钟延时，是为了防止同学只是弯腰捡笔、或者短暂走到教室后面，灯就"啪"一下全灭了。<br>
+          <button class="try" data-preset="r3">▶ 去模拟器试试</button>
+        </div>
+      </div>
+      <div class="branch" data-rule="r4" id="br-r4">
+        <div class="cond">数据超时未上报</div>
+        <div class="act">保底常亮 + 报修</div>
+        <div class="bdetail">
+          宁可多费一点电，也不能让教室黑着 —— 传感器一旦坏了，系统立刻切到"灯常亮"的安全模式，同时推工单给管理员。<br>
+          <button class="try" data-preset="r4">▶ 去模拟器试试</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="farrow">↓</div>
+    <div class="fnode reveal">④ 执行调光，状态回传小程序和门口屏</div>
+    <div class="loopback">↺ 回到 ①，每 5 秒循环一次</div>
+  </div>
+</section>
+
+<!-- ============ 模拟器 ============ -->
+<section id="sim">
+  <h2 class="reveal">🎮 灯光模拟器（本页最好玩的部分）</h2>
+  <p class="secsub reveal" style="--d:.06s">
+    上面四条规则我真的写成了程序跑起来了。拖动滑块、点天气预设，看两排灯怎么自己判断亮度 —— 秒表每走 1 秒，代表现实里的 1 分钟。
+  </p>
+
+  <div class="sim">
+    <!-- 教室 -->
+    <div class="room reveal" style="--d:.1s">
+      <div class="room-top">
+        <span class="rchip" id="chipMode">📶 在线 · 自动模式</span>
+        <span class="rchip" id="chipWho">👥 教室有人</span>
+        <span class="rchip" id="chipBright">🌞 室外光强</span>
+      </div>
+
+      <div class="sunlight" id="sunlight"></div>
+
+      <div class="zones">
+        <div class="zone" id="zoneWin">
+          <div class="zone-hd"><span>🪟 靠窗区 A</span><span class="pct" id="pctWin">0%</span></div>
+          <div class="fixtures" id="fxWin"></div>
+          <div class="zone-ft" id="luxWinTxt">620 lux</div>
+        </div>
+        <div class="zone" id="zoneCorr">
+          <div class="zone-hd"><span>🚪 靠走廊区 B</span><span class="pct" id="pctCorr">0%</span></div>
+          <div class="fixtures" id="fxCorr"></div>
+          <div class="zone-ft" id="luxCorrTxt">150 lux</div>
+        </div>
+      </div>
+
+      <div class="students" id="students"></div>
+    </div>
+
+    <!-- 控制面板 -->
+    <div class="panel reveal" style="--d:.16s">
+      <div class="pbox">
+        <button id="btnPeople">👥 教室有人（点一下变成没人）</button>
+      </div>
+
+      <div class="pbox">
+        <h4>🌞 传感器读数</h4>
+        <div class="prow">
+          <label>🪟 靠窗光照 <output id="vLuxWin">620 lux</output></label>
+          <input type="range" id="rgLuxWin" min="0" max="1000" value="620">
+        </div>
+        <div class="prow">
+          <label>🚪 靠走廊光照 <output id="vLuxCorr">150 lux</output></label>
+          <input type="range" id="rgLuxCorr" min="0" max="1000" value="150">
+        </div>
+      </div>
+
+      <div class="pbox">
+        <h4>⏱ 快捷天气预设</h4>
+        <div class="presets">
+          <button class="preset" data-w="noon">☀️ 晴天正午</button>
+          <button class="preset" data-w="cloudy">☁️ 阴天</button>
+          <button class="preset" data-w="dusk">🌇 傍晚</button>
+          <button class="preset" data-w="night">🌙 夜晚</button>
+        </div>
+      </div>
+
+      <div class="pbox">
+        <h4>🛠 系统状态</h4>
+        <label class="switch"><input type="checkbox" id="swOffline"> 📴 模拟断网（网关本地接管）</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 仪表盘 -->
+  <div class="dash">
+    <div class="gauge reveal" style="--d:.04s">
+      <div class="gv blue" id="gPower">0</div>
+      <div class="gl">当前总功率 / W</div>
+    </div>
+    <div class="gauge reveal" style="--d:.08s">
+      <div class="gv green" id="gSave">0</div>
+      <div class="gl">比全开节省 / %</div>
+    </div>
+    <div class="gauge reveal" style="--d:.12s">
+      <div class="gv amber" id="gWh">0.0</div>
+      <div class="gl">累计省电 / Wh</div>
+    </div>
+    <div class="gauge reveal" style="--d:.16s">
+      <div class="gv violet" id="gMoney">0.00</div>
+      <div class="gl">折算电费 / 元</div>
+    </div>
+  </div>
+
+  <div class="sparkbox reveal" style="--d:.06s">
+    <div class="st"><span>📈 近 36 分钟用电负载曲线</span><span id="sparkHint">满功率 144 W</span></div>
+    <div class="spark" id="spark"></div>
+  </div>
+
+  <div class="logwrap reveal" style="--d:.06s">
+    <h4>📻 系统消息（全部由事件触发，不是写死的）</h4>
+    <div id="log"></div>
+  </div>
+</section>
+
+<!-- ============ 五、节能测算 ============ -->
+<section id="s5">
+  <h2 class="reveal">五、节能测算</h2>
+  <p class="secsub reveal" style="--d:.06s">
+    按我们班教室（两排各 4 支 18W 灯管，满功率 144W）估算，一天在校 8 小时：
+  </p>
+
+  <div class="bars">
+    <div class="barrow reveal" style="--d:.06s">
+      <span style="color:#ffb3b3">传统常明灯</span>
+      <div class="bartrack"><div class="barfill old" data-w="100"></div></div>
+      <span class="barval" style="color:#ffb3b3">1.15 kWh</span>
+    </div>
+    <div class="barrow reveal" style="--d:.12s">
+      <span style="color:#86e8c0">本系统</span>
+      <div class="bartrack"><div class="barfill new" data-w="38"></div></div>
+      <span class="barval" style="color:#86e8c0">0.44 kWh</span>
+    </div>
+  </div>
+
+  <div class="grid3" style="margin-top:22px">
+    <div class="card reveal" style="--d:.05s">
+      <div class="ft">📉 每间教室每天省 0.71 度</div>
+      <div class="fd">按每天 8 小时、每度电 0.6 元算，一天省 0.43 元，一学年 250 天约省 <b style="color:var(--amber)">107 元</b>。</div>
+    </div>
+    <div class="card reveal" style="--d:.11s">
+      <div class="ft">🏫 全校 60 间教室</div>
+      <div class="fd">一年约省 <b style="color:var(--amber)">6400 元</b>，约等于 2.6 万度电，够普通家庭用 8 年。</div>
+    </div>
+    <div class="card reveal" style="--d:.17s">
+      <div class="ft">♻️ 回收周期</div>
+      <div class="fd">单间改造 330 元 ÷ 每年省 107 元 ≈ <b style="color:var(--green)">3 年回本</b>，之后每年纯赚，还能减少碳排放。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 六、安全隐私 ============ -->
+<section id="s6">
+  <h2 class="reveal">六、安全与隐私设计</h2>
+  <p class="secsub reveal" style="--d:.06s">数据安全、用电安全，一个都不能少</p>
+
+  <div class="privbox reveal" style="--d:.1s">
+    🙈 <b>全程没有摄像头！</b>人体传感器只输出"有人 / 没人"这一个开关量，不记录是谁、长什么样、穿什么 —— 既是隐私考虑，也省掉了人脸识别合规的一堆麻烦。
+  </div>
+
+  <div class="grid3">
+    <div class="card reveal" style="--d:.05s">
+      <div class="ft">🔐 传输加密</div>
+      <div class="fd">MQTT 走 TLS 加密，设备一机一密，别人没法混进系统乱开灯乱关灯。</div>
+    </div>
+    <div class="card reveal" style="--d:.09s">
+      <div class="ft">👥 权限分级</div>
+      <div class="fd">学生只能看门口屏，老师能管自己班，管理员才能全校操作，谁动过都有日志。</div>
+    </div>
+    <div class="card reveal" style="--d:.13s">
+      <div class="ft">⚡ 用电安全</div>
+      <div class="fd">固态继电器选型留 2 倍余量，强电弱电分开走线，控制盒用阻燃材料，加防雷模块。</div>
+    </div>
+    <div class="card reveal" style="--d:.17s">
+      <div class="ft">🖧 不挤占校园网</div>
+      <div class="fd">整套系统走校园网的独立 VLAN，就算在拼命传数据，也完全不影响上课用的网络。</div>
+    </div>
+    <div class="card reveal" style="--d:.21s">
+      <div class="ft">🧯 不挡消防</div>
+      <div class="fd">传感器和走线严格避开消防喷淋、烟感和疏散指示标志，不占用任何消防通道。</div>
+    </div>
+    <div class="card reveal" style="--d:.25s">
+      <div class="ft">🔋 断电默认保底</div>
+      <div class="fd">断电、断网、传感器故障三种情况下，系统都默认"灯保持亮"，绝不让学生摸黑。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 七、应急设计 ============ -->
+<section id="s7">
+  <h2 class="reveal">七、应急与人性化设计（点按钮试试）</h2>
+  <p class="secsub reveal" style="--d:.06s">下面每个按钮都会真的改变模拟器的状态，看看系统怎么"自救" 👇</p>
+
+  <div class="scenarios">
+    <button class="scn" data-scn="offline">📴 模拟断网</button>
+    <button class="scn" data-scn="fault">🔧 传感器坏了</button>
+    <button class="scn" data-scn="exam">📝 考试要恒定照度</button>
+    <button class="scn" data-scn="movie">🎬 看教学视频要调暗</button>
+    <button class="scn" data-scn="clean">🧹 大扫除要全亮</button>
+    <button class="scn" data-scn="night">🌙 深夜巡楼模式</button>
+  </div>
+  <div class="scnexp" id="scnExp">点上面的按钮，这里会显示系统的应对方法 👆（再点一次可以解除）</div>
+</section>
+
+<!-- ============ 八、特色 ============ -->
+<section id="s8">
+  <h2 class="reveal">八、特色与展望</h2>
+  <div class="grid4" style="margin-bottom:8px">
+    <div class="card reveal" style="--d:.04s">
+      <div class="ft">🚀 边缘计算</div>
+      <div class="fd">日常判断全在网关本地完成，反应快、不吃网络，断网也照常工作。</div>
+    </div>
+    <div class="card reveal" style="--d:.08s">
+      <div class="ft">😄 零学习成本</div>
+      <div class="fd">老师同学什么都不用点，灯自己判断。只有管理员需要学一下后台。</div>
+    </div>
+    <div class="card reveal" style="--d:.12s">
+      <div class="ft">📈 数据可复用</div>
+      <div class="fd">照度历史数据以后能接课表，做"上课前预亮、下课即灭"的预测控制。</div>
+    </div>
+    <div class="card reveal" style="--d:.16s">
+      <div class="ft">🧩 可平滑扩展</div>
+      <div class="fd">以后想加空调、新风、窗帘，同一套网关和协议直接接进来，不用重做。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 九、思维导图 ============ -->
+<section id="s9">
+  <h2 class="reveal">九、知识思维导图</h2>
+  <p class="secsub reveal" style="--d:.06s">
+    把整个项目的知识结构画成一张图 —— 从中心往外展开，鼠标移到任意分支上会高亮。滚到这里时连线会自动"生长"出来。
+  </p>
+
+  <div class="mm-wrap reveal" style="--d:.1s">
+    <svg id="mindmap" viewBox="0 0 940 760" preserveAspectRatio="xMidYMid meet" aria-label="智慧教室分区自动照明系统思维导图">
+      <defs>
+        <linearGradient id="mmCenterGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#5b87f5"/>
+          <stop offset="100%" stop-color="#33d6e6"/>
+        </linearGradient>
+        <filter id="mmGlow" x="-70%" y="-70%" width="240%" height="240%">
+          <feGaussianBlur stdDeviation="7" result="b"/>
+          <feMerge>
+            <feMergeNode in="b"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <filter id="mmGlowSoft" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="3.5" result="b"/>
+          <feMerge>
+            <feMergeNode in="b"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+      <g id="mmLinks"></g>
+      <g id="mmNodes"></g>
+    </svg>
+  </div>
+
+  <div class="mm-legend reveal" style="--d:.14s">
+    <span><i style="background:#3fdc9b"></i>感知 / 节能</span>
+    <span><i style="background:#ffc247"></i>网络 / 成本</span>
+    <span><i style="background:#33d6e6"></i>应用</span>
+    <span><i style="background:#5b87f5"></i>规则</span>
+    <span><i style="background:#fb8080"></i>安全隐私</span>
+    <span><i style="background:#a78bfa"></i>应急设计</span>
+  </div>
+</section>
+
+<!-- ============ 十、实时仿真演示 ============ -->
+<section id="s10">
+  <h2 class="reveal">十、代码实时仿真演示 🎬</h2>
+  <p class="secsub reveal" style="--d:.06s">
+    左边是等距视角的教室 3D 场景（纯 Canvas 实时渲染），下面这套系统真正的工程代码 —— 6 个文件、5 层架构、230 行逐行注释的源码。
+    执行到哪一行，那一行就亮；点一下文件树里的文件就锁住不动，可以慢慢看，再点「跟随数据流」才继续跟着跳。
+  </p>
+
+  <!-- 架构链路 -->
+  <div class="arch-flow reveal" style="--d:.08s" role="list" aria-label="系统分层架构">
+    <div class="arch-node" data-mod="config" role="listitem">
+      <span class="an-i">00</span><b>config.js</b><em>全局配置</em><i class="an-dot"></i>
+    </div>
+    <span class="arch-arrow" aria-hidden="true">→</span>
+    <div class="arch-node" data-mod="sensors" role="listitem">
+      <span class="an-i">01</span><b>sensors.js</b><em>感知层</em><i class="an-dot"></i>
+    </div>
+    <span class="arch-arrow" aria-hidden="true">→</span>
+    <div class="arch-node" data-mod="rule" role="listitem">
+      <span class="an-i">02</span><b>rule.js</b><em>决策层</em><i class="an-dot"></i>
+    </div>
+    <span class="arch-arrow" aria-hidden="true">→</span>
+    <div class="arch-node" data-mod="actuator" role="listitem">
+      <span class="an-i">03</span><b>actuator.js</b><em>执行层</em><i class="an-dot"></i>
+    </div>
+    <span class="arch-arrow" aria-hidden="true">→</span>
+    <div class="arch-node" data-mod="net" role="listitem">
+      <span class="an-i">04</span><b>net.js</b><em>通信层</em><i class="an-dot"></i>
+    </div>
+    <div class="arch-node hub" data-mod="main" role="listitem">
+      <span class="an-i">∞</span><b>main.js</b><em>主循环 · 每 5s</em><i class="an-dot"></i>
+    </div>
+  </div>
+
+  <!-- 思维导图：4 张图，全部跟着实时状态变 -->
+  <div class="mind-grid reveal" style="--d:.09s">
+
+    <!-- ① 数据流 -->
+    <div class="mind-card">
+      <div class="mind-head"><i></i><b>数据流 · 一个数值怎么变成灯光</b><em>实时</em></div>
+      <div class="mind-body">
+        <div class="mflow" role="list" aria-label="数值变换链路">
+          <div class="mflow-step on" id="mf1" role="listitem"><span>实测照度</span><b>620</b><u>readLux()</u></div>
+          <span class="mflow-arrow" aria-hidden="true">→</span>
+          <div class="mflow-step" id="mf2" role="listitem"><span>还差多少</span><b>0</b><u>need()</u></div>
+          <span class="mflow-arrow" aria-hidden="true">→</span>
+          <div class="mflow-step" id="mf3" role="listitem"><span>目标占空比</span><b>0%</b><u>hyst()</u></div>
+          <span class="mflow-arrow" aria-hidden="true">→</span>
+          <div class="mflow-step" id="mf4" role="listitem"><span>PWM 值</span><b>0</b><u>toPwm()</u></div>
+          <span class="mflow-arrow" aria-hidden="true">→</span>
+          <div class="mflow-step" id="mf5" role="listitem"><span>实际功率</span><b>0.0 W</b><u>power()</u></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 决策树 -->
+    <div class="mind-card">
+      <div class="mind-head"><i></i><b>决策树 · rule.js 的分支怎么走</b><em>高亮 = 本次实际路径</em></div>
+      <div class="mind-body">
+        <div class="mtree">
+          <div class="mtree-row d1"><span class="br">├─</span><span class="tx">PIR 检测到人？</span><span class="tg" id="mtAny">是</span></div>
+          <div class="mtree-row d2" id="mtNo"><span class="br">│  └─</span><span class="tx">无人累计 ≥ 180 s</span><span class="tg">stage=off</span></div>
+          <div class="mtree-row d2" id="mtDelay"><span class="br">│  └─</span><span class="tx">未到延时 → 保持上次</span><span class="tg">stage=delay</span></div>
+          <div class="mtree-row d2" id="mtYes"><span class="br">└─</span><span class="tx">有人 → 两区各算各的</span><span class="tg">stage=on</span></div>
+          <div class="mtree-row d3" id="mtGapW"><span class="br">├─</span><span class="tx">靠窗 300 − <span class="vl" id="mvWin">620</span> = <span class="vl" id="mgWin">0</span></span><span class="tg">0%</span></div>
+          <div class="mtree-row d3" id="mtGapC"><span class="br">├─</span><span class="tx">走廊 300 − <span class="vl" id="mvCorr">150</span> = <span class="vl" id="mgCorr">150</span></span><span class="tg">50%</span></div>
+          <div class="mtree-row d3"><span class="br">├─</span><span class="tx">差值在 25 lux 回差带内 → 维持</span><span class="tg">hyst()</span></div>
+          <div class="mtree-row d3"><span class="br">└─</span><span class="tx">返回两区占空比</span><span class="tg" id="mtOut">0% / 50%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ 状态机 -->
+    <div class="mind-card">
+      <div class="mind-head"><i></i><b>状态机 · 三个状态互相迁移</b><em>琥珀 = 当前状态</em></div>
+      <div class="mind-body">
+        <div class="mfsm">
+          <div class="mfsm-node" id="fsmOff"><b>off</b><span>全关</span></div>
+          <span class="mfsm-link" id="lk1">检测到人</span>
+          <div class="mfsm-node" id="fsmOn"><b>on</b><span>按需补光</span></div>
+          <span class="mfsm-link" id="lk2">人离开</span>
+          <div class="mfsm-node" id="fsmDelay"><b>delay</b><span>延时中</span></div>
+          <span class="mfsm-link" id="lk3">静默 180s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ④ 分层职责 -->
+    <div class="mind-card">
+      <div class="mind-head"><i></i><b>分层职责 · 每层只做一件事</b><em>执行时逐层点亮</em></div>
+      <div class="mind-body">
+        <div class="mlayers">
+          <div class="mlayer" data-mod="sensors"><b>sensors</b><span>读 BH1750 和 PIR → <i>两路 lux + 有人否</i></span></div>
+          <div class="mlayer" data-mod="rule"><b>rule</b><span>算缺口再过回差 → <i>两区占空比 + 一句 why</i></span></div>
+          <div class="mlayer" data-mod="actuator"><b>actuator</b><span>占空比写进 LEDC → <i>PWM 波形 + 功率</i></span></div>
+          <div class="mlayer" data-mod="net"><b>net</b><span>打包状态发 MQTT → <i>成功回执 / 断网跳过</i></span></div>
+          <div class="mlayer" data-mod="config"><b>config</b><span>不参与运算，<i>只被其他层 import</i></span></div>
+          <div class="mlayer" data-mod="main"><b>main</b><span>每 5 秒按 ①②③④ <i>依次调用上面四层</i></span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 画布 + 串口 -->
+  <div class="demo-grid">
+    <div class="demo-stage reveal" style="--d:.1s">
+      <div class="stage-canvas">
+        <canvas id="isoCanvas"></canvas>
+        <div class="stage-hud">
+          <span id="hudClock">🌤 白天</span>
+          <span id="hudPeople">👥 6 人</span>
+          <span id="hudWin">🪟 620 lux</span>
+          <span id="hudCorr">🚪 150 lux</span>
+          <span id="hudLamp">💡 A 0% · B 0%</span>
+        </div>
+        <div class="stage-badge">等距渲染 · Canvas 2D</div>
+      </div>
+      <div class="stage-legend">
+        <span class="lg-a"><i></i>A 区灯光 · 靠窗</span>
+        <span class="lg-b"><i></i>B 区灯光 · 靠走廊</span>
+        <span class="lg-t"><i></i>目标照度 <b>300 lux</b></span>
+        <span class="lg-push">每盏 <b>9 W</b> · 共 <b>8</b> 盏</span>
+      </div>
+    </div>
+
+    <div class="demo-side reveal" style="--d:.14s">
+      <div class="console-box">
+        <div class="con-bar">
+          <span>串口监视器 · 115200 baud</span>
+          <b id="conState">● 运行中</b>
+        </div>
+        <div id="serial"></div>
+      </div>
+      <div class="metrics">
+        <div class="mt" id="mtA"><span>A 区占空比</span><b id="mDutyA">0%</b></div>
+        <div class="mt" id="mtB"><span>B 区占空比</span><b id="mDutyB">0%</b></div>
+        <div class="mt" id="mtP"><span>实时功率</span><b id="mPower">0.0 W</b></div>
+        <div class="mt" id="mtC"><span>已执行周期</span><b id="mCycles">0</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 代码工作台 -->
+  <div class="workbench reveal" style="--d:.16s">
+    <aside class="wb-tree" aria-label="项目文件">
+      <div class="wb-root">smart-classroom<span>/firmware</span></div>
+      <button class="wb-file" type="button" data-f="config"><i class="ft"></i><span>config.js</span><em></em></button>
+      <button class="wb-file" type="button" data-f="sensors"><i class="ft"></i><span>sensors.js</span><em></em></button>
+      <button class="wb-file on" type="button" data-f="rule"><i class="ft"></i><span>rule.js</span><em></em></button>
+      <button class="wb-file" type="button" data-f="actuator"><i class="ft"></i><span>actuator.js</span><em></em></button>
+      <button class="wb-file" type="button" data-f="net"><i class="ft"></i><span>net.js</span><em></em></button>
+      <button class="wb-file" type="button" data-f="main"><i class="ft"></i><span>main.js</span><em></em></button>
+    </aside>
+    <div class="wb-main">
+      <div class="wb-bar">
+        <span class="wb-path" id="wbPath">firmware/rule.js</span>
+        <span class="wb-tag" id="wbTag">决策层 · 分区补光</span>
+        <span class="wb-jump" id="wbJump"></span>
+        <button class="wb-lock" id="wbLock" type="button" aria-pressed="false" title="锁定当前文件，执行轨迹不再自动切换">🔓 跟随数据流</button>
+        <em id="wbMeta">0 行</em>
+      </div>
+      <div class="code-stage" id="codeView"></div>
+    </div>
+  </div>
+
+  <!-- 控制 -->
+  <div class="demo-ctrl reveal" style="--d:.1s">
+    <div class="prow">
+      <label>👥 教室里的人数 <output id="vPeople">6</output></label>
+      <input type="range" id="rgPeople" min="0" max="8" value="6" aria-label="教室里的人数">
+      <div class="scale"><span>0</span><span>8 人</span></div>
+    </div>
+    <div class="prow">
+      <label>🪟 靠窗照度 <output id="vLuxWin2">620</output></label>
+      <input type="range" id="rgLuxWin2" min="0" max="1000" value="620" aria-label="靠窗照度">
+      <div class="scale"><span>0</span><span>1000 lux</span></div>
+    </div>
+    <div class="prow">
+      <label>🚪 靠走廊照度 <output id="vLuxCorr2">150</output></label>
+      <input type="range" id="rgLuxCorr2" min="0" max="1000" value="150" aria-label="靠走廊照度">
+      <div class="scale"><span>0</span><span>1000 lux</span></div>
+    </div>
+    <button id="btnRun" type="button">⚡ 手动执行一次规则</button>
+    <button id="btnOff" type="button" aria-pressed="false" title="模拟网关与云端断开连接">📴 模拟断网</button>
+    <div class="ctrl-presets">
+      <span class="lbl">场景预设</span>
+      <button class="pbtn" type="button" data-p="clear">☀️ 晴天上午</button>
+      <button class="pbtn" type="button" data-p="cloudy">🌤 阴天</button>
+      <button class="pbtn" type="button" data-p="dusk">🌇 傍晚</button>
+      <button class="pbtn" type="button" data-p="night">🌙 夜晚</button>
+      <button class="pbtn" type="button" data-p="empty">🚪 放学无人</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  本页面由初二学生制作 · 模拟器里的数据都是演示用的假数据 · <span>2026 年 11 月</span>
+</footer>
+
+<script>
+/* ============================================================
+   0. 工具
+   ============================================================ */
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============================================================
+   1. 粒子背景
+   ============================================================ */
+(function particles(){
+  const cv = document.getElementById('bgCanvas');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dots = [];
+  const COLORS = ['#5b87f5', '#33d6e6', '#ffc247', '#a78bfa'];
+  const mouse = { x: -9999, y: -9999 };
+
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    build();
+  }
+
+  function build(){
+    const n = Math.min(58, Math.floor(W / 22));
+    dots = [];
+    for (let i = 0; i < n; i++) dots.push(makeDot(true));
+  }
+
+  function makeDot(init){
+    return {
+      x: Math.random() * W,
+      y: init ? Math.random() * H : H + 12,
+      vx: (Math.random() - .5) * .26,
+      vy: -.14 - Math.random() * .32,
+      r: 1 + Math.random() * 2.1,
+      c: COLORS[(Math.random() * COLORS.length) | 0],
+      a: .16 + Math.random() * .42,
+      ph: Math.random() * Math.PI * 2
+    };
+  }
+
+  function step(t){
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = 0; i < dots.length; i++){
+      for (let j = i + 1; j < dots.length; j++){
+        const dx = dots[i].x - dots[j].x, dy = dots[i].y - dots[j].y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 12100){
+          const al = (1 - d2 / 12100) * .14;
+          ctx.beginPath();
+          ctx.moveTo(dots[i].x, dots[i].y);
+          ctx.lineTo(dots[j].x, dots[j].y);
+          ctx.strokeStyle = 'rgba(140,180,255,' + al.toFixed(3) + ')';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+
+    dots.forEach(p => {
+      p.x += p.vx + Math.sin(t * .0007 + p.ph) * .22;
+      p.y += p.vy;
+
+      const dx = p.x - mouse.x, dy = p.y - mouse.y;
+      const dd = dx * dx + dy * dy;
+      if (dd < 14400 && dd > 1){
+        const f = (1 - dd / 14400) * .9;
+        const len = Math.sqrt(dd);
+        p.x += (dx / len) * f;
+        p.y += (dy / len) * f;
+      }
+
+      if (p.y < -25 || p.x < -35 || p.x > W + 35) Object.assign(p, makeDot(false));
+
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+      g.addColorStop(0, p.c);
+      g.addColorStop(1, 'transparent');
+      ctx.globalAlpha = p.a * .55;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 5, 0, 7);
+      ctx.fill();
+
+      ctx.globalAlpha = p.a;
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 7);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    if (!reduceMotion) requestAnimationFrame(step);
+  }
+
+  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+  window.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
+
+  resize();
+  requestAnimationFrame(step);
+})();
+
+/* ============================================================
+   2. 滚动进度 + 导航高亮
+   ============================================================ */
+(function scrollUI(){
+  const bar = $('#progressBar');
+  const secs = $$('main section');
+  const links = $$('.navlink');
+  let ticking = false;
+
+  function update(){
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+
+    const y = window.scrollY + 130;
+    let cur = secs[0] ? secs[0].id : '';
+    secs.forEach(s => { if (s.offsetTop <= y) cur = s.id; });
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+    ticking = false;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (!ticking){ ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+})();
+
+/* ============================================================
+   3. 滚动入场
+   ============================================================ */
+(function revealOnScroll(){
+  const els = $$('.reveal');
+  if (!('IntersectionObserver' in window)){ els.forEach(e => e.classList.add('in')); return; }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+  els.forEach(e => io.observe(e));
+})();
+
+/* ============================================================
+   4. 节能对比条动画
+   ============================================================ */
+(function bars(){
+  const bars = $$('.barfill');
+  if (!('IntersectionObserver' in window)){ bars.forEach(b => b.style.width = b.dataset.w + '%'); return; }
+  const io = new IntersectionObserver(en => {
+    en.forEach(e => {
+      if (e.isIntersecting){
+        e.target.style.width = e.target.dataset.w + '%';
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: .4 });
+  bars.forEach(b => io.observe(b));
+})();
+
+/* ============================================================
+   5. 三层结构
+   ============================================================ */
+const LAYERS = {
+  sense: {
+    name: '① 感知层：感觉每一寸光',
+    effect: '把"这地方现在有多亮""有没有人"变成可计算的数据。',
+    devs: ['BH1750 光照传感器 ×2（靠窗 / 靠走廊）', 'HC-SR501 人体红外 ×2（都触发才算有人）',
+           'ESP32 主控（几十块钱一个，自带 WiFi）', 'ADC 采样电路（读模拟量）']
+  },
+  net: {
+    name: '② 网络层：传得上，断网也能撑',
+    effect: '把照度数据传出去、把调光指令传回来；断网时网关在本地继续执行规则。',
+    devs: ['WiFi 组网（ESP32 自带，不用额外买）', '楼层网关：树莓派 Zero 2W',
+           'MQTT 协议 + 校园网独立 VLAN', '4G 模块（重要告警的备用通道）']
+  },
+  app: {
+    name: '③ 应用层：看得见，管得住',
+    effect: '让数据看得懂、设备管得住：实时照度曲线、远程调光、自动策略、故障告警。',
+    devs: ['云服务器 + 时序数据库（存历史照度）', 'Web 管理后台（全校教室状态总览）',
+           '微信小程序（老师远程查看 + 告警推送）', '门口墨水屏（实时照度显示）']
+  }
+};
+
+function setLayer(k){
+  $$('.layer').forEach(l => l.classList.toggle('active', l.dataset.layer === k));
+  const d = LAYERS[k];
+  $('#ldName').textContent = d.name;
+  $('#ldEffect').textContent = '实现效果：' + d.effect;
+  $('#ldDevs').innerHTML = d.devs.map(x => '<span class="chip">' + x + '</span>').join('');
+}
+
+/* ============================================================
+   6. 模拟器核心
+   ============================================================ */
+const TARGET_LUX = 300;
+const ZONE_WATTS = 72;
+const TOTAL_WATTS = ZONE_WATTS * 2;
+const PRICE_PER_KWH = 0.6;
+
+const S = {
+  someone: true,
+  luxWin: 620,
+  luxCorr: 150,
+  offline: false,
+  forceOn: false,
+  forceLevel: null,
+  forceOff: false
+};
+
+let savedWh = 0;
+let sparkData = [];
+let prevLit = { a: null, b: null };
+let tickCount = 0;
+
+function brightnessOf(lux){
+  if (S.forceOff) return 0;
+  if (S.forceOn) return 100;
+  if (S.forceLevel !== null) return S.forceLevel;
+  return clamp((TARGET_LUX - lux) / TARGET_LUX * 100, 0, 100);
+}
+
+function compute(){
+  const bA = S.someone ? brightnessOf(S.luxWin) : 0;
+  const bB = S.someone ? brightnessOf(S.luxCorr) : 0;
+  const w = ZONE_WATTS * (bA + bB) / 100;
+  const base = S.someone ? TOTAL_WATTS : 0;
+  const savePct = base > 0 ? (base - w) / base * 100 : 0;
+  return { bA, bB, w, base, savePct };
+}
+
+function notify(text, type){
+  const box = $('#log');
+  const t = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const div = document.createElement('div');
+  div.className = 'log-item t-' + (type || 'info');
+  div.innerHTML = '<span class="lt">' + t + '</span><span>' + text + '</span>';
+  box.prepend(div);
+  while (box.children.length > 40) box.lastChild.remove();
+}
+
+function applyZone(key, b){
+  const wrap = document.getElementById('fx' + key);
+  const lit = b > 0.5;
+  [...wrap.children].forEach((f, i) => {
+    f.style.setProperty('--b', (b / 100).toFixed(3));
+    f.style.setProperty('--d', (i * 0.06).toFixed(2) + 's');
+    f.classList.toggle('lit', lit);
+  });
+  const pct = document.getElementById('pct' + key);
+  pct.textContent = Math.round(b) + '%';
+  pct.classList.toggle('on', lit);
+  document.getElementById('zone' + key).classList.toggle('glow', lit);
+}
+
+function render(){
+  const o = compute();
+
+  applyZone('Win', o.bA);
+  applyZone('Corr', o.bB);
+
+  $('#luxWinTxt').textContent = S.luxWin + ' lux · ' + (o.bA > 0.5 ? '补光 ' + Math.round(o.bA) + '%' : '无需补光');
+  $('#luxCorrTxt').textContent = S.luxCorr + ' lux · ' + (o.bB > 0.5 ? '补光 ' + Math.round(o.bB) + '%' : '无需补光');
+
+  const sunOpacity = clamp(S.luxWin / 900, 0, 1) * .9;
+  $('#sunlight').style.opacity = sunOpacity;
+
+  const st = $('#students');
+  if (S.someone){
+    st.textContent = '🧑‍🎓👩‍🎓🧑‍🎓👨‍🎓🧑‍🎓👩‍🎓';
+    st.classList.remove('empty');
+  } else {
+    st.textContent = '（空教室，只有阳光和灰尘在飘）';
+    st.classList.add('empty');
+  }
+
+  const bp = $('#btnPeople');
+  bp.textContent = S.someone ? '👥 教室有人（点一下变成没人）' : '👻 教室没人（点一下变回有人）';
+  bp.classList.toggle('nobody', !S.someone);
+
+  $('#rgLuxWin').value = S.luxWin;
+  $('#vLuxWin').textContent = S.luxWin + ' lux';
+  $('#rgLuxCorr').value = S.luxCorr;
+  $('#vLuxCorr').textContent = S.luxCorr + ' lux';
+
+  const cm = $('#chipMode');
+  cm.textContent = S.offline ? '📴 离线 · 网关本地接管' : '📶 在线 · 自动模式';
+  cm.className = 'rchip ' + (S.offline ? 'warn' : 'good');
+
+  const cw = $('#chipWho');
+  cw.textContent = S.someone ? '👥 教室有人' : '👻 教室没人';
+  cw.className = 'rchip ' + (S.someone ? 'good' : 'warn');
+
+  const cb = $('#chipBright');
+  if (S.luxWin >= TARGET_LUX && S.luxCorr >= TARGET_LUX){
+    cb.textContent = '🌞 两侧自然光都充足';
+    cb.className = 'rchip good';
+  } else if (S.luxWin < 100 && S.luxCorr < 100){
+    cb.textContent = '🌙 外面很暗';
+    cb.className = 'rchip bad';
+  } else {
+    cb.textContent = '🌤 自然光不均匀';
+    cb.className = 'rchip';
+  }
+
+  $('#gPower').textContent = Math.round(o.w);
+  $('#gSave').textContent = Math.round(o.savePct);
+  $('#gWh').textContent = savedWh.toFixed(1);
+  $('#gMoney').textContent = (savedWh / 1000 * PRICE_PER_KWH).toFixed(3);
+
+  const litA = o.bA > 0.5, litB = o.bB > 0.5;
+  const suf = S.offline ? '（本地缓存，待补传）' : '';
+  if (prevLit.a !== null){
+    if (prevLit.a !== litA)
+      notify(litA ? '💡 靠窗区开灯 · 亮度 ' + Math.round(o.bA) + '%' + suf : '🌑 靠窗区灯已关闭' + suf, litA ? 'good' : 'info');
+    if (prevLit.b !== litB)
+      notify(litB ? '💡 靠走廊区开灯 · 亮度 ' + Math.round(o.bB) + '%' + suf : '🌑 靠走廊区灯已关闭' + suf, litB ? 'good' : 'info');
+  }
+  prevLit = { a: litA, b: litB };
+}
+
+function initSpark(){
+  const spark = $('#spark');
+  for (let i = 0; i < 36; i++) spark.appendChild(document.createElement('i'));
+}
+function pushSpark(v){
+  sparkData.push(v);
+  if (sparkData.length > 36) sparkData.shift();
+  const bars = $('#spark').children;
+  for (let i = 0; i < 36; i++){
+    const val = sparkData[i] ?? 0;
+    const bar = bars[i];
+    bar.style.height = Math.max(4, val * 100) + '%';
+    bar.classList.toggle('hot', val > 0.75);
+  }
+}
+
+function tick(){
+  const o = compute();
+  const saved = Math.max(0, o.base - o.w);
+  savedWh += saved / 60;
+  tickCount++;
+  pushSpark(o.base > 0 ? o.w / TOTAL_WATTS : 0);
+  render();
+}
+setInterval(tick, 1000);
+
+$('#btnPeople').addEventListener('click', () => {
+  S.someone = !S.someone;
+  notify(S.someone ? '👋 检测到有人进入教室，开始按需补光' : '🚪 检测到教室已无人，延时 3 分钟后关灯', S.someone ? 'good' : 'warn');
+  render();
+});
+
+$('#rgLuxWin').addEventListener('input', e => { S.luxWin = +e.target.value; render(); });
+$('#rgLuxCorr').addEventListener('input', e => { S.luxCorr = +e.target.value; render(); });
+
+const PRESETS_WEATHER = {
+  noon:   { win: 900, corr: 480, msg: '☀️ 晴天正午：靠窗侧照度爆表，走廊侧还需要补一点光' },
+  cloudy: { win: 180, corr: 90,  msg: '☁️ 阴天：两侧都偏暗，两排灯都亮起来了' },
+  dusk:   { win: 60,  corr: 30,  msg: '🌇 傍晚：自然光基本没了，灯开到接近最亮' },
+  night:  { win: 3,   corr: 3,   msg: '🌙 夜晚：全靠人造光，两排灯满功率工作' }
+};
+$$('.preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = PRESETS_WEATHER[btn.dataset.w];
+    S.luxWin = p.win; S.luxCorr = p.corr;
+    S.someone = true;
+    $$('.preset').forEach(b => b.classList.toggle('active', b === btn));
+    notify(p.msg, 'info');
+    render();
+  });
+});
+
+$('#swOffline').addEventListener('change', e => {
+  S.offline = e.target.checked;
+  notify(S.offline
+    ? '📴 网络断了！网关本地接管，照度数据先缓存，网络恢复后自动补传'
+    : '📶 网络恢复，缓存数据已自动补传至服务器',
+    S.offline ? 'warn' : 'good');
+  render();
+});
+
+const PRESETS_RULE = {
+  r1: () => { S.someone = true; S.luxWin = 120; S.luxCorr = 780; S.forceOff = false; S.forceLevel = null;
+              notify('🎬 演示：有人 + 靠窗很暗 → 只有窗侧灯亮起来', 'info'); },
+  r2: () => { S.someone = true; S.luxWin = 820; S.luxCorr = 520; S.forceOff = false; S.forceLevel = null;
+              notify('🎬 演示：晴天正午两侧都够亮 → 两排灯全部关闭', 'info'); },
+  r3: () => { S.someone = false; S.forceOff = false; S.forceLevel = null;
+              notify('🎬 演示：同学都走了 → 延时 3 分钟后灯全灭', 'info'); },
+  r4: () => { S.forceOn = true; notify('🎬 演示：光照传感器数据超时 → 切换到保底常亮模式', 'info'); }
+};
+
+$$('.branch').forEach(br => br.addEventListener('click', () => br.classList.toggle('open')));
+$$('.try').forEach(btn => btn.addEventListener('click', e => {
+  e.stopPropagation();
+  PRESETS_RULE[btn.dataset.preset]();
+  render();
+  $('#sim').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+
+$$('.ruleitem').forEach(li => li.addEventListener('click', () => {
+  const br = document.getElementById('br-' + li.dataset.rule);
+  if (!br) return;
+  br.classList.add('open');
+  br.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  br.animate(
+    [{ boxShadow: '0 0 0 0 rgba(255,194,71,0)' },
+     { boxShadow: '0 0 0 6px rgba(255,194,71,.55)' },
+     { boxShadow: '0 0 0 0 rgba(255,194,71,0)' }],
+    { duration: 1200, easing: 'ease-out' }
+  );
+}));
+
+const SCN = {
+  offline: {
+    get: () => S.offline,
+    set: v => {
+      S.offline = v;
+      $('#swOffline').checked = v;
+      notify(v ? '📴 网络断了！网关本地接管，照度数据先缓存' : '📶 网络恢复，缓存数据已自动补传', v ? 'warn' : 'good');
+    },
+    exp: '宽带断了也不怕：网关在本地继续按照度执行调光（老师告诉我这叫<b>边缘计算</b>），数据先存在网关里，网络恢复后自动补传；重要告警走 4G 发短信，不依赖宽带。'
+  },
+  fault: {
+    get: () => S.forceOn,
+    set: v => {
+      S.forceOn = v;
+      notify(v ? '🔧 光照传感器数据超时，判定故障：切换到保底常亮 + 生成报修工单'
+               : '🔧 传感器修好啦，恢复按需调光模式', v ? 'bad' : 'good');
+    },
+    exp: '数据迟迟不上报就判定传感器坏了：这间教室立刻切到<b>保底常亮</b>（宁可多费点电也不能让教室黑着），同时生成报修工单推给管理员——<b>不会拿错误数据瞎调光</b>。'
+  },
+  exam: {
+    get: () => S.forceLevel !== null,
+    set: v => {
+      S.forceLevel = v ? 85 : null;
+      notify(v ? '📝 考试模式开启：两区恒定 85% 亮度，不受自然光波动影响'
+               : '📝 考试模式关闭，恢复按需调光', 'info');
+    },
+    exp: '考试时最怕光影忽明忽暗影响答题。开启后忽略光照传感器读数，两区<b>恒定在 85% 亮度</b>，直到手动关闭。'
+  },
+  movie: {
+    get: () => S.forceOff,
+    set: v => {
+      S.forceOff = v;
+      notify(v ? '🎬 观影模式：两区灯全部关闭，只留门口屏微光' : '🎬 观影模式关闭，恢复自动调光', 'info');
+    },
+    exp: '放教学视频时灯太亮会反光。一键关闭两区照明，但<b>门口墨水屏依然亮着</b>，保证走廊上能看到教室状态。'
+  },
+  clean: {
+    get: () => S.forceLevel === 100,
+    set: v => {
+      S.forceLevel = v ? 100 : null;
+      notify(v ? '🧹 大扫除模式：两区全部 100% 满亮，看清每个角落' : '🧹 大扫除模式关闭，恢复自动调光', 'info');
+    },
+    exp: '大扫除要看清桌底、柜子后面的灰尘，这时候"节能"就得让位。一键<b>全部满亮</b>，扫完再关回来。'
+  },
+  night: {
+    get: () => S.forceLevel === 15,
+    set: v => {
+      S.forceLevel = v ? 15 : null;
+      notify(v ? '🌙 深夜巡楼模式：两区保留 15% 微光，够看清路就行' : '🌙 巡楼模式关闭，恢复自动调光', 'info');
+    },
+    exp: '晚上保安巡楼，全黑容易磕碰，全亮又浪费。开启后只留 <b>15% 的微光</b>，既能看清通道，又不刺眼、不费电。'
+  }
+};
+
+$$('.scn').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.scn;
+  SCN[k].set(!SCN[k].get());
+  if (k !== 'offline') S.someone = true;
+  $('#scnExp').innerHTML = '<b>' + b.textContent + '</b> → ' + SCN[k].exp;
+  render();
+  syncScnButtons();
+}));
+
+function syncScnButtons(){
+  $$('.scn').forEach(b => b.classList.toggle('active', SCN[b.dataset.scn].get()));
+}
+
+/* ============================================================
+   7. 初始化
+   ============================================================ */
+function buildFixtures(){
+  ['Win', 'Corr'].forEach(k => {
+    const wrap = document.getElementById('fx' + k);
+    wrap.innerHTML = '';
+    for (let i = 0; i < 4; i++){
+      const f = document.createElement('div');
+      f.className = 'fixture';
+      f.innerHTML = '<div class="beam"></div><div class="bulb"></div>';
+      wrap.appendChild(f);
+    }
+  });
+}
+
+(function boot(){
+  buildFixtures();
+  initSpark();
+  setLayer('sense');
+  pushSpark(0);
+  render();
+  syncScnButtons();
+  notify('✅ 系统启动完成，进入自动调光模式', 'good');
+  notify('📡 已连接 2 个光照传感器、2 个人体传感器', 'info');
+
+  const el = $('#statSave');
+  const from = 0, to = 62, dur = 1600, t0 = performance.now();
+  if (!reduceMotion){
+    (function run(t){
+      const p = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(from + (to - from) * e);
+      if (p < 1) requestAnimationFrame(run);
+    })(t0);
+  } else {
+    el.textContent = to;
+  }
+})();
+
+/* ============================================================
+   8. 思维导图（第九板块）
+   ============================================================ */
+(function buildMindmap(){
+  const svg = document.getElementById('mindmap');
+  if (!svg) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const gLinks = svg.querySelector('#mmLinks');
+  const gNodes = svg.querySelector('#mmNodes');
+
+  const el = (name, attrs) => {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  };
+
+  const CENTER = { cx: 150, cy: 380, w: 210, h: 78 };
+
+  const BR = [
+    { t:'感知层',   icon:'📡', c:'#3fdc9b', kids:['BH1750 光照传感器 ×2','HC-SR501 人体红外 ×2'] },
+    { t:'网络层',   icon:'🌐', c:'#ffc247', kids:['ESP32 主控 + WiFi','树莓派楼层网关'] },
+    { t:'应用层',   icon:'🖥️', c:'#33d6e6', kids:['微信小程序 / Web 后台','门口电子墨水屏'] },
+    { t:'核心规则', icon:'⚙️', c:'#5b87f5', kids:['缺多少光补多少光','无人延时 3 分钟关灯'] },
+    { t:'硬件成本', icon:'💰', c:'#ffc247', kids:['单间改造约 ¥330','约 3 年回本'] },
+    { t:'节能收益', icon:'🔋', c:'#3fdc9b', kids:['每天省 0.71 度电','全校年省约 ¥6400'] },
+    { t:'安全隐私', icon:'🔐', c:'#fb8080', kids:['全程无摄像头','TLS 加密 + 权限分级'] },
+    { t:'应急设计', icon:'🛡️', c:'#a78bfa', kids:['断网 → 网关本地接管','故障 → 保底常亮报修'] }
+  ];
+
+  const TOP = 62, BOT = 698;
+  const step = (BOT - TOP) / (BR.length - 1);
+  BR.forEach((b, i) => { b.y = TOP + i * step; });
+
+  const BX = 320, BW = 200, BH = 48;      // 一级节点
+  const KX = 610, KW = 250, KH = 38;      // 二级节点
+
+  /* ---------- 连线 ---------- */
+  const linkFrag = document.createDocumentFragment();
+
+  BR.forEach((b, i) => {
+    // 中心 → 一级
+    const x1 = CENTER.cx + CENTER.w / 2, y1 = CENTER.cy;
+    const x2 = BX, y2 = b.y;
+    const d1 = `M ${x1} ${y1} C ${x1 + (x2 - x1) * 0.55} ${y1}, ${x2 - (x2 - x1) * 0.55} ${y2}, ${x2} ${y2}`;
+    const p1 = el('path', { d: d1, class: 'mm-link', stroke: b.c, 'stroke-opacity': '.55' });
+    p1.style.setProperty('--d', (i * 0.08) + 's');
+    p1.style.setProperty('--len', '300');
+    linkFrag.appendChild(p1);
+
+    // 一级 → 二级
+    b.kids.forEach((k, j) => {
+      const ky = b.y + (j === 0 ? -21 : 21);
+      const sx = BX + BW, sy = b.y;
+      const d2 = `M ${sx} ${sy} C ${sx + 40} ${sy}, ${KX - 40} ${ky}, ${KX} ${ky}`;
+      const p2 = el('path', { d: d2, class: 'mm-link', stroke: b.c, 'stroke-opacity': '.38' });
+      p2.style.setProperty('--d', (0.45 + i * 0.06) + 's');
+      p2.style.setProperty('--len', '180');
+      linkFrag.appendChild(p2);
+    });
+  });
+  gLinks.appendChild(linkFrag);
+
+  /* ---------- 节点 ---------- */
+  const nodeFrag = document.createDocumentFragment();
+
+  // 中心节点
+  const cg = el('g', { class: 'mm-node', style: '--d:0s' });
+  const cRect = el('rect', {
+    x: CENTER.cx - CENTER.w / 2, y: CENTER.cy - CENTER.h / 2,
+    width: CENTER.w, height: CENTER.h, rx: 18,
+    fill: 'url(#mmCenterGrad)', stroke: 'rgba(180,220,255,.85)', 'stroke-width': 1.6,
+    filter: 'url(#mmGlow)'
+  });
+  cRect.setAttribute('class', 'mm-box');
+  cg.appendChild(cRect);
+  const cT1 = el('text', {
+    x: CENTER.cx, y: CENTER.cy - 8, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+    fill: '#06101f', 'font-size': 18, 'font-weight': 800, 'letter-spacing': 1
+  });
+  cT1.textContent = '分区自动照明系统';
+  cg.appendChild(cT1);
+  const cT2 = el('text', {
+    x: CENTER.cx, y: CENTER.cy + 17, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+    fill: 'rgba(6,16,31,.62)', 'font-size': 10.5, 'letter-spacing': 1.2
+  });
+  cT2.textContent = 'SMART CLASSROOM LIGHTING';
+  cg.appendChild(cT2);
+  nodeFrag.appendChild(cg);
+
+  BR.forEach((b, i) => {
+    // 一级节点
+    const g = el('g', { class: 'mm-node' });
+    g.style.setProperty('--d', (0.18 + i * 0.07) + 's');
+    const r = el('rect', {
+      x: BX, y: b.y - BH / 2, width: BW, height: BH, rx: 13,
+      fill: b.c, 'fill-opacity': .13, stroke: b.c, 'stroke-opacity': .7, 'stroke-width': 1.5
+    });
+    r.setAttribute('class', 'mm-box');
+    g.appendChild(r);
+
+    const ic = el('text', {
+      x: BX + 26, y: b.y, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 18
+    });
+    ic.textContent = b.icon;
+    g.appendChild(ic);
+
+    const tx = el('text', {
+      x: BX + 50, y: b.y, 'dominant-baseline': 'central',
+      fill: b.c, 'font-size': 15, 'font-weight': 700, 'letter-spacing': .8
+    });
+    tx.textContent = b.t;
+    g.appendChild(tx);
+
+    nodeFrag.appendChild(g);
+
+    // 二级节点
+    b.kids.forEach((k, j) => {
+      const ky = b.y + (j === 0 ? -21 : 21);
+      const gk = el('g', { class: 'mm-node' });
+      gk.style.setProperty('--d', (0.42 + i * 0.06 + j * 0.05) + 's');
+
+      const rk = el('rect', {
+        x: KX, y: ky - KH / 2, width: KW, height: KH, rx: 10,
+        fill: 'rgba(255,255,255,.045)', stroke: b.c, 'stroke-opacity': .28, 'stroke-width': 1.2
+      });
+      rk.setAttribute('class', 'mm-box');
+      gk.appendChild(rk);
+
+      const dot = el('circle', { cx: KX + 18, cy: ky, r: 3.2, fill: b.c, 'fill-opacity': .85 });
+      gk.appendChild(dot);
+
+      const tk = el('text', {
+        x: KX + 32, y: ky, 'dominant-baseline': 'central',
+        fill: '#b6c8e2', 'font-size': 13
+      });
+      tk.textContent = k;
+      gk.appendChild(tk);
+
+      nodeFrag.appendChild(gk);
+    });
+  });
+
+  gNodes.appendChild(nodeFrag);
+
+  /* ---------- 入场动画 ---------- */
+  function play(){
+    svg.classList.add('mm-ready');
+  }
+  if (!('IntersectionObserver' in window)) { play(); return; }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting){ play(); io.unobserve(en.target); }
+    });
+  }, { threshold: .25 });
+  io.observe(svg);
+
+  /* ---------- 悬停高亮 ---------- */
+  const allLinks = [...gLinks.querySelectorAll('.mm-link')];
+  const allNodes = [...gNodes.querySelectorAll('.mm-node')];
+
+  function resetAll(){
+    allNodes.forEach(n => n.style.opacity = '');
+    allLinks.forEach(l => l.style.strokeOpacity = '');
+  }
+
+  // 一级节点分组：每 3 个 link 对应 1 个分支（1 根主干 + 2 根支线）
+  [...gNodes.querySelectorAll('.mm-node')].forEach((node, idx) => {
+    if (idx === 0) return; // 中心节点不参与
+    node.addEventListener('mouseenter', () => {
+      resetAll();
+      // 找到该节点所属分支组
+      const group = Math.floor((idx - 1) / 3);
+      allLinks.forEach((l, li) => {
+        const lg = Math.floor(li / 3);
+        l.style.strokeOpacity = (lg === group) ? '1' : '.10';
+      });
+      allNodes.forEach((n, ni) => {
+        const ng = ni === 0 ? -1 : Math.floor((ni - 1) / 3);
+        n.style.opacity = (ng === group || ng === -1) ? '1' : '.28';
+      });
+    });
+    node.addEventListener('mouseleave', resetAll);
+  });
+
+  svg.addEventListener('mouseleave', resetAll);
+})();
+
+/* ============================================================
+   9. 实时仿真演示（第十板块）
+   ============================================================ */
+(function isoDemo(){
+  const cv = document.getElementById('isoCanvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d', { alpha: true });
+  const byId = id => document.getElementById(id);
+
+  /* ---------- 常量 ---------- */
+  const GX = 10, GY = 8;          // 网格
+  const CW = 30, CH = 15;         // 等距单位
+  const ZH = 40;                  // 高度单位
+  const WH = 3;                   // 墙高
+  const TARGET = 300;
+
+  /* ---------- 场景状态 ---------- */
+  const SC = {
+    people: 6,
+    luxWin: 620,
+    luxCorr: 150,
+    bWin: 0,          // 0~100
+    bCorr: 0,
+    offline: false
+  };
+
+  /* ---------- 座位 / 灯具 ---------- */
+  const SEATS = [
+    [2.0, 3.5], [4.2, 3.5], [6.4, 3.5], [8.5, 3.5],
+    [2.0, 5.3], [4.2, 5.3], [6.4, 5.3], [8.5, 5.3]
+  ];
+  const LAMPS = [
+    { x:1.8, y:2.0, z:'A' }, { x:4.2, y:2.0, z:'A' },
+    { x:6.6, y:2.0, z:'A' }, { x:9.0, y:2.0, z:'A' },
+    { x:1.8, y:6.0, z:'B' }, { x:4.2, y:6.0, z:'B' },
+    { x:6.6, y:6.0, z:'B' }, { x:9.0, y:6.0, z:'B' }
+  ];
+
+  /* ---------- 画布尺寸 ---------- */
+  let W = 600, H = 430, dpr = 1, s = 1, ox = 0, oy = 0;
+  let staticCv = null, vigCv = null;
+
+  function proj(x, y, z){
+    return {
+      X: (x - y) * CW * s + ox,
+      Y: (x + y) * CH * s - (z || 0) * ZH * s + oy
+    };
+  }
+
+  function fit(){
+    const box = cv.parentElement;
+    const w = Math.max(260, box.clientWidth);
+    const h = Math.round(Math.min(w * 0.84, 620));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = w; H = h;
+
+    cv.width  = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.width  = w + 'px';
+    cv.style.height = h + 'px';
+
+    const spanX = (GX + GY) * CW;
+    const spanY = (GX + GY) * CH + WH * ZH;
+    s = Math.min(W / (spanX * 1.16), H / (spanY * 1.12));
+
+    const minX = -GY * CW, maxX = GX * CW;
+    const minY = -WH * ZH, maxY = (GX + GY) * CH;
+    ox = W / 2 - ((minX + maxX) / 2) * s;
+    oy = H / 2 - ((minY + maxY) / 2) * s;
+
+    buildStatic();
+    buildVignette();
+  }
+
+  /* ---------- 噪点贴图（一次性生成） ---------- */
+  const noise = (function(){
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const img = g.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4){
+      const v = 120 + Math.random() * 135;
+      img.data[i] = img.data[i+1] = img.data[i+2] = v;
+      img.data[i+3] = 15;
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  })();
+
+  /* ============================================================
+     静态层：地板 + 墙 + 窗框 + 门（只在尺寸变化时重绘）
+     ============================================================ */
+  function paintFloor(g){
+    for (let i = 0; i < GX; i++){
+      for (let j = 0; j < GY; j++){
+        const a = proj(i, j), b = proj(i+1, j), c = proj(i+1, j+1), d = proj(i, j+1);
+        g.beginPath();
+        g.moveTo(a.X, a.Y); g.lineTo(b.X, b.Y);
+        g.lineTo(c.X, c.Y); g.lineTo(d.X, d.Y);
+        g.closePath();
+        g.fillStyle = (i + j) % 2 === 0 ? '#101a2c' : '#0c1524';
+        g.fill();
+        g.strokeStyle = 'rgba(140,180,255,.05)';
+        g.lineWidth = 1;
+        g.stroke();
+      }
+    }
+
+    // 中间走道（两排座位之间留出的横向通道）
+    const r1 = proj(0, 4.28), r2 = proj(GX, 4.28), r3 = proj(GX, 4.62), r4 = proj(0, 4.62);
+    g.beginPath();
+    g.moveTo(r1.X, r1.Y); g.lineTo(r2.X, r2.Y);
+    g.lineTo(r3.X, r3.Y); g.lineTo(r4.X, r4.Y);
+    g.closePath();
+    g.fillStyle = 'rgba(148,178,235,.045)';
+    g.fill();
+
+    const p0 = proj(0, 0), p1 = proj(GX, 0), p2 = proj(GX, GY), p3 = proj(0, GY);
+    const c0 = proj(GX/2, GY/2);
+    const rg = g.createRadialGradient(c0.X, c0.Y, 0, c0.X, c0.Y, 340 * s);
+    rg.addColorStop(0, 'rgba(91,135,245,.10)');
+    rg.addColorStop(.55, 'rgba(0,0,0,.10)');
+    rg.addColorStop(1, 'rgba(0,0,0,.55)');
+
+    g.beginPath();
+    g.moveTo(p0.X, p0.Y); g.lineTo(p1.X, p1.Y);
+    g.lineTo(p2.X, p2.Y); g.lineTo(p3.X, p3.Y);
+    g.closePath();
+    g.fillStyle = rg;
+    g.fill();
+
+    const pat = g.createPattern(noise, 'repeat');
+    if (pat){
+      g.save();
+      g.globalAlpha = .55;
+      g.fillStyle = pat;
+      g.fill();
+      g.restore();
+    }
+  }
+
+  function paintWalls(g){
+    // —— 靠窗墙 (y = 0) ——
+    const a = proj(0,0,0), b = proj(GX,0,0), c = proj(GX,0,WH), d = proj(0,0,WH);
+    const gw = g.createLinearGradient(a.X, a.Y, d.X, d.Y);
+    gw.addColorStop(0, '#16233a');
+    gw.addColorStop(.5, '#1a2b45');
+    gw.addColorStop(1, '#122034');
+    g.beginPath();
+    g.moveTo(a.X,a.Y); g.lineTo(b.X,b.Y); g.lineTo(c.X,c.Y); g.lineTo(d.X,d.Y);
+    g.closePath();
+    g.fillStyle = gw;
+    g.fill();
+    g.strokeStyle = 'rgba(140,180,255,.18)';
+    g.lineWidth = 1;
+    g.stroke();
+
+    // 窗洞底 + 窗框（亮度每帧叠加）
+    for (let k = 0; k < 5; k++){
+      const x0 = k * 2 + 0.32, x1 = x0 + 1.55;
+      const p1 = proj(x0,0,0.85), p2 = proj(x1,0,0.85);
+      const p3 = proj(x1,0,2.35), p4 = proj(x0,0,2.35);
+
+      g.beginPath();
+      g.moveTo(p1.X,p1.Y); g.lineTo(p2.X,p2.Y); g.lineTo(p3.X,p3.Y); g.lineTo(p4.X,p4.Y);
+      g.closePath();
+      g.fillStyle = 'rgba(7,13,23,.78)';
+      g.fill();
+      g.strokeStyle = 'rgba(96,136,196,.6)';
+      g.lineWidth = 1.2;
+      g.stroke();
+
+      const m1 = proj((x0 + x1) / 2, 0, 0.85), m2 = proj((x0 + x1) / 2, 0, 2.35);
+      g.beginPath();
+      g.moveTo(m1.X, m1.Y); g.lineTo(m2.X, m2.Y);
+      g.strokeStyle = 'rgba(96,136,196,.38)';
+      g.lineWidth = 1;
+      g.stroke();
+    }
+
+    // —— 走廊墙 (x = 0) ——
+    const e = proj(0,0,0), f = proj(0,GY,0), g2 = proj(0,GY,WH), h2 = proj(0,0,WH);
+    const gw2 = g.createLinearGradient(e.X, e.Y, h2.X, h2.Y);
+    gw2.addColorStop(0, '#0d1728');
+    gw2.addColorStop(1, '#152238');
+    g.beginPath();
+    g.moveTo(e.X,e.Y); g.lineTo(f.X,f.Y); g.lineTo(g2.X,g2.Y); g.lineTo(h2.X,h2.Y);
+    g.closePath();
+    g.fillStyle = gw2;
+    g.fill();
+    g.strokeStyle = 'rgba(140,180,255,.13)';
+    g.stroke();
+
+    // 门
+    const d1 = proj(0, 2.6, 0), d2 = proj(0, 4.4, 0);
+    const d3 = proj(0, 4.4, 2.15), d4 = proj(0, 2.6, 2.15);
+    g.beginPath();
+    g.moveTo(d1.X,d1.Y); g.lineTo(d2.X,d2.Y); g.lineTo(d3.X,d3.Y); g.lineTo(d4.X,d4.Y);
+    g.closePath();
+    const dg = g.createLinearGradient(d4.X, d4.Y, d1.X, d1.Y);
+    dg.addColorStop(0, 'rgba(72,98,144,.6)');
+    dg.addColorStop(1, 'rgba(34,50,78,.72)');
+    g.fillStyle = dg;
+    g.fill();
+    g.strokeStyle = 'rgba(140,180,255,.32)';
+    g.lineWidth = 1.2;
+    g.stroke();
+
+    // 黑板（x = 0 墙，门右侧）
+    const b1 = proj(0, 5.0, 1.15), b2 = proj(0, 7.4, 1.15);
+    const b3 = proj(0, 7.4, 2.42), b4 = proj(0, 5.0, 2.42);
+    g.beginPath();
+    g.moveTo(b1.X,b1.Y); g.lineTo(b2.X,b2.Y);
+    g.lineTo(b3.X,b3.Y); g.lineTo(b4.X,b4.Y);
+    g.closePath();
+    g.fillStyle = '#0c1a1c';
+    g.fill();
+    g.strokeStyle = 'rgba(120,165,180,.3)';
+    g.lineWidth = 1.2;
+    g.stroke();
+
+    // 黑板上的一道淡反光
+    const gl = g.createLinearGradient(b1.X, b1.Y, b3.X, b3.Y);
+    gl.addColorStop(0, 'rgba(160,210,220,.07)');
+    gl.addColorStop(.5, 'rgba(160,210,220,.02)');
+    gl.addColorStop(1, 'rgba(160,210,220,0)');
+    g.fillStyle = gl;
+    g.fill();
+  }
+
+  function buildStatic(){
+    if (!staticCv) staticCv = document.createElement('canvas');
+    staticCv.width  = Math.round(W * dpr);
+    staticCv.height = Math.round(H * dpr);
+    const g = staticCv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    paintFloor(g);
+    paintWalls(g);
+  }
+
+  function buildVignette(){
+    if (!vigCv) vigCv = document.createElement('canvas');
+    vigCv.width  = Math.round(W * dpr);
+    vigCv.height = Math.round(H * dpr);
+    const g = vigCv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const rg = g.createRadialGradient(
+      W/2, H*0.55, Math.min(W,H)*0.26,
+      W/2, H*0.55, Math.max(W,H)*0.80
+    );
+    rg.addColorStop(0, 'rgba(0,0,0,0)');
+    rg.addColorStop(.6, 'rgba(0,0,0,.22)');
+    rg.addColorStop(1, 'rgba(0,0,0,.66)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, W, H);
+  }
+
+  /* ============================================================
+     动态层
+     ============================================================ */
+  function drawGlass(){
+    const sunI = clamp(SC.luxWin / 900, 0, 1);
+    if (sunI < .02) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 5; k++){
+      const x0 = k * 2 + 0.32, x1 = x0 + 1.55;
+      const p1 = proj(x0,0,0.85), p2 = proj(x1,0,0.85);
+      const p3 = proj(x1,0,2.35), p4 = proj(x0,0,2.35);
+      const wg = ctx.createLinearGradient(p1.X, p1.Y, p4.X, p4.Y);
+      const br = 0.22 + sunI * 0.6;
+      wg.addColorStop(0,   'rgba(150,200,255,' + br.toFixed(3) + ')');
+      wg.addColorStop(.5,  'rgba(205,232,255,' + (br*.82).toFixed(3) + ')');
+      wg.addColorStop(1,   'rgba(120,175,255,' + (br*.5).toFixed(3) + ')');
+      ctx.beginPath();
+      ctx.moveTo(p1.X,p1.Y); ctx.lineTo(p2.X,p2.Y);
+      ctx.lineTo(p3.X,p3.Y); ctx.lineTo(p4.X,p4.Y);
+      ctx.closePath();
+      ctx.fillStyle = wg;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSunlight(){
+    const sunI = clamp(SC.luxWin / 900, 0, 1);
+    if (sunI < .05) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 5; k++){
+      const x0 = k * 2 + 0.32, x1 = x0 + 1.55;
+      const p1 = proj(x0, 0.15, 0), p2 = proj(x1, 0.15, 0);
+      const p3 = proj(x1 + 1.55, 3.1, 0), p4 = proj(x0 + 1.55, 3.1, 0);
+      const g = ctx.createLinearGradient(p1.X, p1.Y, p4.X, p4.Y);
+      g.addColorStop(0,   'rgba(255,228,155,' + (.19 * sunI).toFixed(3) + ')');
+      g.addColorStop(.55, 'rgba(255,220,140,' + (.08 * sunI).toFixed(3) + ')');
+      g.addColorStop(1,   'rgba(255,210,120,0)');
+      ctx.beginPath();
+      ctx.moveTo(p1.X,p1.Y); ctx.lineTo(p2.X,p2.Y);
+      ctx.lineTo(p3.X,p3.Y); ctx.lineTo(p4.X,p4.Y);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* 灯色随亮度从暖橙过渡到暖白（真实 LED 调光行为） */
+  function lampRGB(lvl){
+    const t = clamp(lvl, 0, 1);
+    return [255, Math.round(188 + 60 * t), Math.round(116 + 112 * t)];
+  }
+
+  function drawPools(){
+    LAMPS.forEach(L => {
+      const lvl = (L.z === 'A' ? SC.bWin : SC.bCorr) / 100;
+      if (lvl <= .02) return;
+      const p = proj(L.x, L.y, 0);
+      const R = (34 + 32 * lvl) * s;
+      const c = lampRGB(lvl);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.translate(p.X, p.Y);
+      ctx.scale(1, CH / CW);
+
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+      g.addColorStop(0,   'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (.32 * lvl + .09).toFixed(3) + ')');
+      g.addColorStop(.45, 'rgba(' + c[0] + ',' + Math.max(0, c[1]-24) + ',' + Math.max(0, c[2]-52) + ',' + (.12 * lvl).toFixed(3) + ')');
+      g.addColorStop(1,   'rgba(' + c[0] + ',' + Math.max(0, c[1]-64) + ',' + Math.max(0, c[2]-100) + ',0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawDesk(x, y){
+    const hw = 0.40, hd = 0.24, hh = 0.72;
+    const x0 = x - hw, x1 = x + hw, y0 = y - hd, y1 = y + hd;
+    const c = proj(x, y, 0);
+
+    ctx.save();
+    ctx.globalAlpha = .28;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(c.X, c.Y + 1.2 * s, 14 * s, 6 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(96,124,168,.72)';
+    ctx.lineWidth = Math.max(1, 1.3 * s);
+    [[x0,y0],[x1,y0],[x1,y1],[x0,y1]].forEach(function(pt){
+      const a = proj(pt[0], pt[1], 0), b = proj(pt[0], pt[1], hh - 0.06);
+      ctx.beginPath();
+      ctx.moveTo(a.X, a.Y);
+      ctx.lineTo(b.X, b.Y);
+      ctx.stroke();
+    });
+
+    const t0 = proj(x0,y0,hh), t1 = proj(x1,y0,hh), t2 = proj(x1,y1,hh), t3 = proj(x0,y1,hh);
+    ctx.beginPath();
+    ctx.moveTo(t0.X,t0.Y); ctx.lineTo(t1.X,t1.Y);
+    ctx.lineTo(t2.X,t2.Y); ctx.lineTo(t3.X,t3.Y);
+    ctx.closePath();
+    const tg = ctx.createLinearGradient(t0.X, t0.Y, t2.X, t2.Y);
+    tg.addColorStop(0, '#3a4c6d');
+    tg.addColorStop(1, '#28374f');
+    ctx.fillStyle = tg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(150,190,255,.24)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  function drawPerson(x, y){
+    const p = proj(x, y, 0);
+    const k = s;
+    const back = proj(x, y - 0.36, 0);
+
+    // 椅背（在人身后，只露出上半截）
+    ctx.fillStyle = 'rgba(52,68,96,.92)';
+    ctx.beginPath();
+    ctx.ellipse(back.X, back.Y - 8.6 * k, 8.8 * k, 6.2 * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(140,175,230,.2)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 地面阴影
+    ctx.save();
+    ctx.globalAlpha = .34;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(p.X, p.Y + 1.4 * k, 10 * k, 4.6 * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 身体
+    const bg = ctx.createLinearGradient(p.X, p.Y - 22 * k, p.X, p.Y + 1 * k);
+    bg.addColorStop(0, '#6d8fd0');
+    bg.addColorStop(1, '#2b3c5b');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.ellipse(p.X, p.Y - 5 * k, 8.4 * k, 6.4 * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 肩
+    ctx.beginPath();
+    ctx.ellipse(p.X, p.Y - 11 * k, 7.2 * k, 3.6 * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 头
+    const hg = ctx.createRadialGradient(p.X - 1.5 * k, p.Y - 19 * k, 0, p.X, p.Y - 17.5 * k, 5 * k);
+    hg.addColorStop(0, '#f6ddbd');
+    hg.addColorStop(1, '#c8a37e');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(p.X, p.Y - 17.5 * k, 5 * k, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 头发
+    ctx.fillStyle = 'rgba(40,50,72,.9)';
+    ctx.beginPath();
+    ctx.arc(p.X, p.Y - 18.4 * k, 5.1 * k, Math.PI * 1.06, Math.PI * 1.94);
+    ctx.fill();
+  }
+
+  function drawFurniture(){
+    const n = clamp(Math.round(SC.people), 0, SEATS.length);
+    const items = [];
+    for (let i = 0; i < SEATS.length; i++){
+      const x = SEATS[i][0], y = SEATS[i][1];
+      items.push({ d: x + y + 0.55, kind: 0, x: x, y: y + 0.55 });
+      if (i < n) items.push({ d: x + y + 0.01, kind: 1, x: x, y: y });
+    }
+    items.sort(function(a, b){ return a.d - b.d; });
+    items.forEach(function(it){
+      if (it.kind === 0) drawDesk(it.x, it.y);
+      else drawPerson(it.x, it.y);
+    });
+  }
+
+  function drawLamps(){
+    LAMPS.forEach(L => {
+      const lvl = (L.z === 'A' ? SC.bWin : SC.bCorr) / 100;
+      const p = proj(L.x, L.y, 2.88);
+      const k = s;
+
+      if (lvl > .02){
+        const c = lampRGB(lvl);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(p.X, p.Y);
+        ctx.scale(1, .55);
+        const R = (17 + 22 * lvl) * k;
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+        g.addColorStop(0,   'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (.9 * lvl).toFixed(3) + ')');
+        g.addColorStop(.32, 'rgba(' + c[0] + ',' + Math.max(0, c[1]-20) + ',' + Math.max(0, c[2]-70) + ',' + (.42 * lvl).toFixed(3) + ')');
+        g.addColorStop(1,   'rgba(' + c[0] + ',' + Math.max(0, c[1]-60) + ',' + Math.max(0, c[2]-120) + ',0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 灯管本体
+      ctx.save();
+      ctx.translate(p.X, p.Y);
+      ctx.scale(1, .5);
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.2 * k, 0, Math.PI * 2);
+      ctx.fillStyle = lvl > .02
+        ? 'rgba(255,250,230,' + (.42 + .56 * lvl).toFixed(2) + ')'
+        : 'rgba(56,68,90,.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(140,175,230,.34)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  /* ---------- 主绘制 ---------- */
+  function paint(){
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    if (staticCv) ctx.drawImage(staticCv, 0, 0, W, H);
+    drawGlass();
+    drawSunlight();
+    drawPools();
+    drawFurniture();
+    drawLamps();
+    if (vigCv) ctx.drawImage(vigCv, 0, 0, W, H);
+  }
+
+  /* ---------- 循环：可见才跑、30fps 上限 ---------- */
+  const REDUCE = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let rafId = 0, lastT = 0, active = true;
+
+  function loop(t){
+    if (!active || REDUCE){ rafId = 0; return; }
+    rafId = requestAnimationFrame(loop);
+    if (t - lastT < 33) return;
+    lastT = t;
+    paint();
+  }
+
+  function kick(){
+    if (!active) return;
+    if (REDUCE){ paint(); return; }
+    if (rafId) return;
+    lastT = 0;
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function halt(){
+    if (rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  if ('IntersectionObserver' in window){
+    const io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        active = e.isIntersecting;
+        if (active) kick(); else halt();
+      });
+    }, { rootMargin: '140px' });
+    io.observe(cv);
+  }
+
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) halt();
+    else kick();
+  });
+
+  /* ============================================================
+     HUD / 指标同步
+     ============================================================ */
+  function setCls(el, cls){
+    if (!el) return;
+    el.classList.remove('on', 'cool', 'off');
+    if (cls) el.classList.add(cls);
+  }
+
+  const ZONE_LAMPS = 4;   // 每区 4 盏
+  const LAMP_WATT  = 9;   // 单盏 9 W
+  let cycles = 0;
+
+  function watts(a, b){
+    return Math.round((a + b) / 100 * ZONE_LAMPS * LAMP_WATT * 10) / 10;
+  }
+
+  function syncHud(){
+    const ppl = byId('hudPeople'), win = byId('hudWin'), corr = byId('hudCorr'), lamp = byId('hudLamp');
+    if (ppl){
+      ppl.textContent = '👥 ' + SC.people + ' 人';
+      setCls(ppl, SC.people > 0 ? '' : 'off');
+    }
+    if (win){
+      win.textContent = '🪟 ' + SC.luxWin + ' lux';
+      setCls(win, SC.luxWin < TARGET ? 'cool' : '');
+    }
+    if (corr){
+      corr.textContent = '🚪 ' + SC.luxCorr + ' lux';
+      setCls(corr, SC.luxCorr < TARGET ? 'cool' : '');
+    }
+    if (lamp){
+      lamp.textContent = '💡 A ' + Math.round(SC.bWin) + '% · B ' + Math.round(SC.bCorr) + '%';
+      setCls(lamp, (SC.bWin + SC.bCorr) > 1 ? 'on' : '');
+    }
+
+    const total = SC.luxWin + SC.luxCorr;
+    const hc = byId('hudClock');
+    if (hc){
+      if (total > 1100)      { hc.textContent = '☀️ 晴天'; setCls(hc, ''); }
+      else if (total > 500)  { hc.textContent = '🌤 多云'; setCls(hc, ''); }
+      else if (total > 150)  { hc.textContent = '🌇 傍晚'; setCls(hc, 'on'); }
+      else                   { hc.textContent = '🌙 夜晚'; setCls(hc, 'on'); }
+    }
+
+    const cs = byId('conState');
+    if (cs){
+      cs.textContent = SC.offline ? '● 本地接管' : '● 运行中';
+      cs.className = SC.offline ? 'bad' : '';
+    }
+
+    const dA = byId('mDutyA'), dB = byId('mDutyB'), dP = byId('mPower'), dC = byId('mCycles');
+    if (dA) dA.textContent = Math.round(SC.bWin) + '%';
+    if (dB) dB.textContent = Math.round(SC.bCorr) + '%';
+    if (dP) dP.textContent = watts(SC.bWin, SC.bCorr).toFixed(1) + ' W';
+    if (dC) dC.textContent = cycles;
+
+    const mtA = byId('mtA'), mtB = byId('mtB'), mtP = byId('mtP');
+    const lit = (SC.bWin + SC.bCorr) > 1;
+    if (mtA) mtA.classList.toggle('hot', SC.bWin > 1);
+    if (mtB) mtB.classList.toggle('hot', SC.bCorr > 1);
+    if (mtP) mtP.classList.toggle('hot', lit);
+
+    syncMind();
+  }
+
+  /* ============================================================
+     工程代码：6 个文件 / 5 层架构
+     行尾 //@key 是执行锚点，渲染时会被剥掉，只用来定位
+     ============================================================ */
+  const FILES = {
+    config: {
+      file: 'config.js',
+      path: 'firmware/config.js',
+      tag: '全局配置 · 引脚 / 阈值 / 常量',
+      lines: [
+        '// config.js —— 全局配置：引脚、阈值、灯具参数，全集中在这一个文件',
+        '// 要调参数只改这里，其余 5 个文件一行都不用动',
+        '',
+        '// ── 引脚定义：对照 ESP32 DevKit 的丝印接线 ──',
+        'export const PIN = {',
+        '  LUX_WIN:  34,   // 靠窗 BH1750 的 SDA → ADC1_CH6，只能输入不能输出',
+        '  LUX_CORR: 35,   // 走廊侧 BH1750 → ADC1_CH7',
+        '  PIR_A:    25,   // A 区 HC-SR501 人体红外，检测到人输出高电平',
+        '  PIR_B:    26,   // B 区人体红外',
+        '  PWM_A:    18,   // A 区 LED 灯带 → LEDC 通道 0',
+        '  PWM_B:    19    // B 区 LED 灯带 → LEDC 通道 1',
+        '};',
+        '',
+        '// ── 规则参数：决定「灯什么时候开、开多亮」──',
+        'export const RULE = {',
+        '  TARGET:     300,  // 课桌面目标照度，国标教室要求 ≥300 lux        //@target',
+        '  HYST:        25,  // 回差：变亮要跌够 25 lux 才减光，防阈值附近抖动',
+        '  DELAY_OFF:  180,  // 无人后延时 180 秒再关，避免课间人一走就黑',
+        '  CYCLE_MS:  5000,  // 规则执行周期 5 秒，和 PIR 的响应速度匹配',
+        '  MIN_DUTY:     8   // 占空比低于 8% 直接归零，PWM 太低 LED 会闪',
+        '};',
+        '',
+        '// ── 灯具参数：把占空比换算成真实功率 ──',
+        'export const LAMP = {',
+        '  PER_ZONE: 4,      // 每个分区 4 盏，两个区共 8 盏',
+        '  WATT:     9,      // 单盏额定功率 9 W',
+        '  PWM_BITS: 10      // LEDC 分辨率 10 位 → 占空比 0~1023',
+        '};'
+      ]
+    },
+
+    sensors: {
+      file: 'sensors.js',
+      path: 'firmware/sensors.js',
+      tag: '感知层 · BH1750 光照 + PIR 人体',
+      lines: [
+        '// sensors.js —— 感知层：把物理世界的「亮不亮、有没有人」变成数字',
+        '// 这一层只负责读和滤波，不做任何判断，判断交给 rule.js',
+        'import { PIN } from "./config.js";',
+        '',
+        '// 滑动窗口长度：8 次采样，约等于最近 8 个周期的历史',
+        'const N = 8, buf = { win: [], corr: [] };',
+        '',
+        '// BH1750 是 I2C 数字光照传感器，驱动层已把原始值解成 lux',
+        '// 0x23 是默认地址，0x5C 是 ADDR 引脚拉高后的地址',
+        'function raw(addr) {',
+        '  return Math.min(i2cRead(addr), 65535);   // 截断到 16 位，防溢出',
+        '}',
+        '',
+        '// 中位数滤波：8 个采样排序后取中间那个',
+        '// 能直接干掉「人走过挡一下光」造成的单点跳变，比平均值更稳',
+        'function smooth(key, v) {                              //@smooth',
+        '  const b = buf[key];',
+        '  b.push(v);',
+        '  if (b.length > N) b.shift();        // 超过窗口就丢掉最老的一个',
+        '  const s = b.slice().sort((a, c) => a - c);',
+        '  return Math.round(s[s.length >> 1]);   // >>1 等于除以 2 取整',
+        '}',
+        '',
+        '// 对外接口 ①：一次读完两路照度',
+        'export function readLux() {                            //@lux',
+        '  return {',
+        '    win:  smooth("win",  raw(0x23)),  // 靠窗那一路',
+        '    corr: smooth("corr", raw(0x5C))   // 走廊侧那一路，高分辨率模式',
+        '  };',
+        '}',
+        '',
+        '// 对外接口 ②：读两路人体红外',
+        '// PIR 输出是开关量：1 = 检测到移动，0 = 无人',
+        'export function readPresence() {                       //@presence',
+        '  const a = digitalRead(PIN.PIR_A) === 1;',
+        '  const b = digitalRead(PIN.PIR_B) === 1;',
+        '  return { zoneA: a, zoneB: b, any: a || b };   // any 给决策层快速判断',
+        '}'
+      ]
+    },
+
+    rule: {
+      file: 'rule.js',
+      path: 'firmware/rule.js',
+      tag: '决策层 · 分区补光 / 回差 / 延时',
+      lines: [
+        '// rule.js —— 决策层：整个系统的大脑',
+        '// 输入：环境数据（照度 + 人体）  输出：每区该给多少占空比',
+        '// 这里不碰硬件，纯计算，方便单独写单元测试',
+        'import { RULE } from "./config.js";',
+        '',
+        '// 模块级状态：记住上一次的输出，回差和延时都要用到',
+        'let last = { win: 0, corr: 0 };   // 上一次的占空比',
+        'let offSec = 0;                    // 连续无人的累计秒数',
+        '',
+        '// 缺多少光 → 0~100 的占空比',
+        '// 例：目标 300、实测 150，缺 150，就是 50%',
+        'export function need(lux) {                            //@needfn',
+        '  const gap = RULE.TARGET - lux;',
+        '  return gap <= 0 ? 0 : Math.min(100, gap / RULE.TARGET * 100);',
+        '}',
+        '',
+        '// 回差：解决「灯一亮就够、一够就关、一关又不够」的死循环',
+        '// 变暗立刻跟上；变亮要跌超过 HYST 才允许减光',
+        'function hyst(cur, want) {                             //@hyst',
+        '  if (want > cur + 1 || want < cur - RULE.HYST) return want;',
+        '  return cur;   // 差值落在回差带里，维持原样',
+        '}',
+        '',
+        '// 主决策函数：每个周期被调用一次',
+        '// dt 是距上次调用的秒数，用来累计「无人了多久」',
+        'export function decide(env, dt) {                      //@decide',
+        '',
+        '  // ── 分支一：没检测到人 ──',
+        '  if (!env.presence.any) {                             //@empty',
+        '    offSec += dt;',
+        '    if (offSec >= RULE.DELAY_OFF)                      //@off',
+        '      return { win: 0, corr: 0, stage: "off", why: "无人满 3 分钟 → 关灯" };',
+        '    // 还没到延时时间：保持上次亮度，别让人刚坐下灯又变暗',
+        '    return { win: last.win, corr: last.corr, stage: "delay", why: "无人，延时关灯中" };',
+        '  }',
+        '',
+        '  // ── 分支二：有人 ──',
+        '  offSec = 0;   // 一检测到人就把计时清零',
+        '',
+        '  // 两个区各算各的，不搞「一刀切全开」',
+        '  const win  = hyst(last.win,  need(env.lux.win));     //@calc',
+        '  const corr = hyst(last.corr, need(env.lux.corr));',
+        '',
+        '  // 生成一句人话打到串口上，现场调试时一眼能看出为什么这么亮',
+        '  const both = win > 0 && corr > 0;',
+        '  const why  = both ? "两区都偏暗，同时补光"            //@why',
+        '             : win  ? "只有靠窗区偏暗"',
+        '             : corr ? "只有靠走廊区偏暗"',
+        '                    : "两区都达标，保持关闭";',
+        '  return { win, corr, why, stage: "on" };              //@return',
+        '}',
+        '',
+        '// 把这次的输出记下来，供下一轮回差比较',
+        'export function commit(r) { last = { win: r.win, corr: r.corr }; }'
+      ]
+    },
+
+    actuator: {
+      file: 'actuator.js',
+      path: 'firmware/actuator.js',
+      tag: '执行层 · PWM 调光 + 软启动',
+      lines: [
+        '// actuator.js —— 执行层：把 0~100 的占空比变成真实的 PWM 波形',
+        '// 整个工程里唯一真正操作硬件的文件，换灯带只改这里',
+        'import { LAMP, RULE } from "./config.js";',
+        '',
+        '// 当前实际输出的占空比，软启动需要拿它做起点',
+        'const cur = { A: 0, B: 0 };',
+        'const FULL = (1 << LAMP.PWM_BITS) - 1;   // 10 位 → 1023',
+        '',
+        '// 百分比 → PWM 原始值',
+        '// 低于 MIN_DUTY 直接给 0，因为 1% 的 PWM 会让 LED 肉眼可见地闪',
+        'function toPwm(d) {                                    //@pwm',
+        '  return d < RULE.MIN_DUTY ? 0 : Math.round(d / 100 * FULL);',
+        '}',
+        '',
+        '// 软启动：每步最多走 5 个百分点',
+        '// 直接跳变人眼会觉得突兀，分几步爬上去几乎看不出来',
+        'function step(from, to) {',
+        '  if (from < to) return Math.min(to, from + 5);',
+        '  if (from > to) return Math.max(to, from - 5);',
+        '  return to;',
+        '}',
+        '',
+        '// 对外接口：应用一次目标值，返回实际输出',
+        '// done 表示是否已经爬到目标（软启动可能要好几个周期）',
+        'export function apply(t) {                             //@apply',
+        '  cur.A = step(cur.A, t.win);                          //@step',
+        '  cur.B = step(cur.B, t.corr);',
+        '  ledcWrite(0, toPwm(cur.A));   // 通道 0 → A 区',
+        '  ledcWrite(1, toPwm(cur.B));   // 通道 1 → B 区',
+        '  return { A: cur.A, B: cur.B, done: cur.A === t.win && cur.B === t.corr };',
+        '}',
+        '',
+        '// 实时功率 = 两区占空比之和 × 每区盏数 × 单盏瓦数',
+        '// 例：A 0% + B 50% → 0.5 × 4 × 9 = 18 W',
+        'export function power() {                              //@power',
+        '  return Math.round((cur.A + cur.B) / 100 * LAMP.PER_ZONE * LAMP.WATT * 10) / 10;',
+        '}'
+      ]
+    },
+
+    net: {
+      file: 'net.js',
+      path: 'firmware/net.js',
+      tag: '通信层 · MQTT 上报 / 断网降级',
+      lines: [
+        '// net.js —— 通信层：把状态报给云端，同时保证断网不影响本地',
+        '// 设计原则：网络是「锦上添花」，不是「必要条件」',
+        '',
+        'let online = false;   // MQTT 是否在线',
+        'let fail = 0;         // 连续失败次数，可以用来触发告警',
+        '',
+        '// 建立 MQTT 连接，注册两个事件回调',
+        'export function connect() {                            //@connect',
+        '  mqtt.begin("mqtt://class.local:1883", { clientId: "esp32-class-01" });',
+        '  mqtt.on("connect", () => { online = true; fail = 0; });',
+        '  mqtt.on("offline", () => { online = false; });',
+        '}',
+        '',
+        '// 上报一次状态',
+        '// 关键：断网时立刻 return false，绝不在这里等待或重试',
+        '// 因为主循环是串行的，一等待整个系统就卡住',
+        'export function report(env, res, pwr) {                //@report',
+        '  if (!online) { fail++; return false; }               //@offline',
+        '  mqtt.publish("/class/light/state", JSON.stringify({  //@publish',
+        '    ts: Date.now(),',
+        '    lux: env.lux,',
+        '    people: env.presence.any ? 1 : 0,',
+        '    duty: { win: res.win, corr: res.corr },',
+        '    power: pwr',
+        '  }));',
+        '  return true;',
+        '}',
+        '',
+        '// 给外部查询状态用的小接口',
+        'export const isOnline = () => online;',
+        'export const failCount = () => fail;'
+      ]
+    },
+
+    main: {
+      file: 'main.js',
+      path: 'firmware/main.js',
+      tag: '主循环 · 每 5 秒串一遍所有层',
+      lines: [
+        '// main.js —— 主循环：整个系统的节拍器',
+        '// 每 5 秒把所有层按顺序串一遍：读 → 判 → 执行 → 上报',
+        'import { RULE } from "./config.js";',
+        'import { readLux, readPresence } from "./sensors.js";',
+        'import { decide, commit } from "./rule.js";',
+        'import { apply, power } from "./actuator.js";',
+        'import { connect, report } from "./net.js";',
+        '',
+        'let last = 0;   // 上一次执行的时刻（毫秒）',
+        '',
+        '// 上电初始化：整个生命周期只跑一次',
+        'function setup() {',
+        '  serial.begin(115200);        // 串口，波特率要和监视器一致',
+        '  i2c.begin(21, 22);           // I2C：SDA=21 SCL=22，接两片 BH1750',
+        '  connect();                   // 连 MQTT，连不上也不阻塞',
+        '  last = millis();',
+        '  serial.println("ESP32 ready · 5s cycle");',
+        '}',
+        '',
+        '// 主循环：由 RTOS 反复调用，必须保持非阻塞',
+        'function loop() {',
+        '  const now = millis();',
+        '  // 时间没到就立刻返回，不占用 CPU',
+        '  if (now - last < RULE.CYCLE_MS) return;              //@tick',
+        '  const dt = (now - last) / 1000;',
+        '  last = now;',
+        '',
+        '  // ① 读：拿到照度和人体两个环境量',
+        '  const env = { lux: readLux(), presence: readPresence() };  //@read',
+        '  // ② 判：算出两区各该给多少光',
+        '  const res = decide(env, dt);                                //@decide',
+        '  commit(res);        // 记住这次结果，下一轮回差要用',
+        '  // ③ 执行：真正写 PWM',
+        '  const out = apply(res);                                     //@apply',
+        '  // ④ 上报：把状态推给云端，断网就跳过',
+        '  const ok  = report(env, res, power());                      //@report',
+        '',
+        '  serial.printf("lux %.0f/%.0f  duty %d/%d  %s\\n",',
+        '    env.lux.win, env.lux.corr, out.A, out.B, ok ? "MQTT ok" : "offline");',
+        '}',
+        '',
+        '// 入口：Arduino 框架会自动反复调用 loop()',
+        'setup();'
+      ]
+    }
+  };
+
+  /* 锚点索引：行尾 //@key 剥掉，同时记下它的行号 */
+  const MARK_RE = /^([\s\S]*?)\s*\/\/@([A-Za-z0-9_]+)\s*$/;
+  Object.keys(FILES).forEach(function(k){
+    const f = FILES[k];
+    const clean = [], marks = {};
+    for (let i = 0; i < f.lines.length; i++){
+      const m = f.lines[i].match(MARK_RE);
+      if (m){ marks[m[2]] = clean.length; clean.push(m[1]); }
+      else clean.push(f.lines[i]);
+    }
+    f.clean = clean;
+    f.marks = marks;
+    f.count = clean.length;
+  });
+
+  /* ============================================================
+     语法着色（单遍扫描，注释 / 字符串 / 标识符 / 数字互不污染）
+     ============================================================ */
+  const KW  = ['const','let','var','function','return','if','else','for','while','new',
+               'typeof','import','from','export','class','try','catch','throw','of','in'];
+  const FN  = ['decide','need','hyst','readLux','readPresence','smooth','raw','apply',
+               'step','toPwm','power','report','connect','commit','loop','setup',
+               'isOnline','failCount','begin','publish','on','i2cRead','digitalRead',
+               'ledcWrite','millis','min','max','round','push','shift','sort','slice',
+               'stringify','log'];
+  const VAR = ['TARGET','HYST','DELAY_OFF','CYCLE_MS','MIN_DUTY','PIN','RULE','LAMP',
+               'PER_ZONE','WATT','PWM_BITS','FULL','N','last','offSec','online','fail',
+               'cur','env','res','out','ok','dt','now','win','corr','why','stage',
+               'gap','lux','want','both','buf','v','addr','r','t','pwr','key','from','to'];
+
+  function esc(ch){
+    return ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch;
+  }
+  function escAll(str){
+    let o = '';
+    for (let i = 0; i < str.length; i++) o += esc(str[i]);
+    return o;
+  }
+
+  function colorize(line){
+    let out = '', i = 0;
+    const n = line.length;
+    while (i < n){
+      const ch = line[i], nx = line[i+1];
+
+      if (ch === '/' && nx === '/'){
+        out += '<span class="c-cmt">' + escAll(line.slice(i)) + '</span>';
+        break;
+      }
+
+      if (ch === '"' || ch === "'"){
+        let j = i + 1;
+        while (j < n && line[j] !== ch){
+          if (line[j] === '\\') j++;
+          j++;
+        }
+        j = Math.min(j + 1, n);
+        out += '<span class="c-str">' + escAll(line.slice(i, j)) + '</span>';
+        i = j;
+        continue;
+      }
+
+      if (/[A-Za-z_$]/.test(ch)){
+        let j = i;
+        while (j < n && /[A-Za-z0-9_$]/.test(line[j])) j++;
+        const w = line.slice(i, j);
+        if (KW.indexOf(w) >= 0)        out += '<span class="c-kw">' + w + '</span>';
+        else if (FN.indexOf(w) >= 0)   out += '<span class="c-fn">' + w + '</span>';
+        else if (VAR.indexOf(w) >= 0)  out += '<span class="c-var">' + w + '</span>';
+        else                           out += w;
+        i = j;
+        continue;
+      }
+
+      if (/[0-9]/.test(ch)){
+        let j = i;
+        while (j < n && /[0-9.]/.test(line[j])) j++;
+        out += '<span class="c-num">' + line.slice(i, j) + '</span>';
+        i = j;
+        continue;
+      }
+
+      out += esc(ch);
+      i++;
+    }
+    return out || '&nbsp;';
+  }
+
+  /* ============================================================
+     渲染 6 个代码面板
+     ============================================================ */
+  const codeView = byId('codeView');
+  const panes = {};
+  const wbPath = byId('wbPath'), wbTag = byId('wbTag');
+  const wbMeta = byId('wbMeta'), wbJump = byId('wbJump');
+  const treeBtns = Array.prototype.slice.call(document.querySelectorAll('.wb-file'));
+  const archNodes = Array.prototype.slice.call(document.querySelectorAll('.arch-node'));
+
+  if (codeView){
+    Object.keys(FILES).forEach(function(k){
+      const f = FILES[k];
+      const pre = document.createElement('pre');
+      pre.className = 'code-pane';
+      pre.setAttribute('data-f', k);
+      pre.hidden = true;
+      pre.innerHTML = f.clean.map(function(l, i){
+        return '<span class="ln" data-i="' + i + '"><span class="no">' +
+               (i + 1) + '</span>' + colorize(l) + '</span>';
+      }).join('');
+      codeView.appendChild(pre);
+      panes[k] = pre;
+    });
+  }
+
+  treeBtns.forEach(function(b){
+    const f = FILES[b.getAttribute('data-f')];
+    const em = b.querySelector('em');
+    if (f && em) em.textContent = f.count;
+  });
+
+  const layerRows = Array.prototype.slice.call(document.querySelectorAll('.mlayer'));
+
+  function markArch(k){
+    for (let i = 0; i < archNodes.length; i++){
+      archNodes[i].classList.toggle('live', archNodes[i].getAttribute('data-mod') === k);
+    }
+    for (let i = 0; i < layerRows.length; i++){
+      layerRows[i].classList.toggle('live', layerRows[i].getAttribute('data-mod') === k);
+    }
+  }
+
+  let curFile = 'rule';
+  let locked = false;   // 用户点过文件 → 锁住，轨迹不再自动切走
+  const wbLock = byId('wbLock');
+
+  function updateLock(){
+    if (!wbLock) return;
+    wbLock.setAttribute('aria-pressed', locked ? 'true' : 'false');
+    wbLock.textContent = locked ? '🔒 已锁定 · 点此恢复跟随' : '🔓 跟随数据流';
+  }
+
+  function setLock(v){
+    locked = !!v;
+    updateLock();
+  }
+
+  function showFile(k, byUser){
+    if (!FILES[k]) return;
+    curFile = k;
+    Object.keys(panes).forEach(function(x){ panes[x].hidden = (x !== k); });
+    for (let i = 0; i < treeBtns.length; i++){
+      treeBtns[i].classList.toggle('on', treeBtns[i].getAttribute('data-f') === k);
+    }
+    const f = FILES[k];
+    if (wbPath) wbPath.textContent = f.path;
+    if (wbTag)  wbTag.textContent  = f.tag;
+    if (wbMeta) wbMeta.textContent = f.count + ' 行';
+    markArch(k);
+    if (panes[k]) panes[k].scrollTop = 0;
+    if (byUser) setLock(true);
+  }
+
+  let jumpT = null;
+  function jumpHint(from, to){
+    if (!wbJump || from === to) return;
+    wbJump.textContent = FILES[from].file + ' → ' + FILES[to].file;
+    wbJump.classList.add('show');
+    clearTimeout(jumpT);
+    jumpT = setTimeout(function(){ wbJump.classList.remove('show'); }, 1700);
+  }
+
+  /* 锁定时不切文件，只在路径栏提示「这一步发生在哪个文件」 */
+  function offHint(fk, mk){
+    if (!wbJump) return;
+    wbJump.textContent = '本步在 ' + FILES[fk].file + (mk ? ' · ' + mk : '');
+    wbJump.classList.add('show');
+    clearTimeout(jumpT);
+    jumpT = setTimeout(function(){ wbJump.classList.remove('show'); }, 1100);
+  }
+
+  treeBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      const k = b.getAttribute('data-f');
+      if (k === curFile && locked){ setLock(false); return; }   // 再点同一个 → 解锁
+      showFile(k, true);
+    });
+  });
+
+  if (wbLock) wbLock.addEventListener('click', function(){ setLock(!locked); });
+  updateLock();
+
+  /* ============================================================
+     执行轨迹：跨文件跳转
+     ============================================================ */
+  const TRACE = {
+    on: [
+      'main@tick', 'main@read', 'sensors@lux', 'sensors@smooth', 'sensors@presence',
+      'main@decide', 'rule@decide', 'rule@empty', 'rule@calc', 'rule@needfn',
+      'rule@hyst', 'rule@why', 'rule@return',
+      'main@apply', 'actuator@apply', 'actuator@step', 'actuator@pwm', 'actuator@power',
+      'main@report', 'net@report', 'net@publish'
+    ],
+    off: [
+      'main@tick', 'main@read', 'sensors@lux', 'sensors@presence',
+      'main@decide', 'rule@decide', 'rule@empty', 'rule@off', 'rule@return',
+      'main@apply', 'actuator@apply', 'actuator@power'
+    ],
+    offline: [
+      'main@tick', 'main@read', 'sensors@lux', 'sensors@presence',
+      'main@decide', 'rule@decide', 'rule@calc', 'rule@needfn',
+      'main@apply', 'actuator@apply', 'actuator@step', 'actuator@power',
+      'main@report', 'net@report', 'net@offline'
+    ]
+  };
+
+  let traceT = null, traceToken = 0;
+
+  function clearHi(){
+    Object.keys(panes).forEach(function(x){
+      const on = panes[x].querySelectorAll('.ln.on');
+      for (let i = 0; i < on.length; i++) on[i].classList.remove('on');
+    });
+  }
+
+  /* 单步停留：够看清一行，又不至于拖过 5 秒周期 */
+  const STEP_MS = 220;   // 21 步 × 220ms = 4.6s，稳在 5 秒周期内
+
+  function playTrace(steps, done){
+    clearTimeout(traceT);
+    const token = ++traceToken;
+    if (!codeView){ if (done) done(); return; }
+
+    let i = 0;
+    (function next(){
+      if (token !== traceToken) return;
+      if (i >= steps.length){ if (done) done(); return; }
+
+      const parts = steps[i++].split('@');
+      const fk = parts[0], mk = parts[1];
+      const f = FILES[fk];
+      const li = f ? f.marks[mk] : undefined;
+
+      if (f && li !== undefined){
+        const prev = curFile;
+
+        if (locked){
+          /* 锁定态：代码停在你选的文件上，只点亮架构节点 + 提示这步在哪 */
+          markArch(fk);
+          if (fk !== prev) offHint(fk, mk);
+        } else if (prev !== fk){
+          showFile(fk);
+          jumpHint(prev, fk);
+        } else {
+          markArch(fk);
+        }
+
+        /* 只有当前显示的文件才高亮行 —— 看不见的高亮没有意义 */
+        if (fk === curFile){
+          clearHi();
+          const el = panes[fk] && panes[fk].querySelector('.ln[data-i="' + li + '"]');
+          if (el){
+            el.classList.add('on');
+            const pane = panes[fk];
+            if (pane){
+              const top = el.offsetTop - pane.clientHeight / 2 + el.offsetHeight / 2;
+              if (top > 0) pane.scrollTop = top;
+            }
+          }
+        }
+      }
+
+      traceT = setTimeout(next, STEP_MS);
+    })();
+  }
+
+  /* ============================================================
+     思维导图联动：数据流 / 决策树 / 状态机
+     ============================================================ */
+  function setTxt(id, v){
+    const el = byId(id);
+    if (el) el.textContent = v;
+  }
+
+  function setStep(id, mode){
+    const el = byId(id);
+    if (!el) return;
+    el.classList.toggle('on',  mode === 'on');
+    el.classList.toggle('hot', mode === 'hot');
+  }
+
+  function markRow(el, live, dead){
+    if (!el) return;
+    el.classList.toggle('live', !!live);
+    el.classList.toggle('dead', !!dead);
+  }
+
+  function syncMind(){
+    const gapW = Math.max(0, TARGET - SC.luxWin);
+    const gapC = Math.max(0, TARGET - SC.luxCorr);
+    const dW = Math.round(SC.bWin), dC = Math.round(SC.bCorr);
+    const pwmW = dW < 8 ? 0 : Math.round(dW / 100 * 1023);
+    const pwmC = dC < 8 ? 0 : Math.round(dC / 100 * 1023);
+    const pwr  = watts(SC.bWin, SC.bCorr);
+    const any  = SC.people > 0;
+    const lit  = (dW + dC) > 1;
+
+    /* ① 数据流 */
+    setTxt('mf1', SC.luxWin);
+    setTxt('mf2', gapW);
+    setTxt('mf3', dW + '%');
+    setTxt('mf4', pwmW);
+    setTxt('mf5', pwr.toFixed(1) + ' W');
+    setStep('mf1', 'on');
+    setStep('mf2', gapW > 0 ? 'on' : '');
+    setStep('mf3', lit ? 'hot' : (any ? 'on' : ''));
+    setStep('mf4', (pwmW + pwmC) > 0 ? 'hot' : '');
+    setStep('mf5', lit ? 'hot' : '');
+
+    /* ② 决策树 */
+    setTxt('mtAny', any ? '是' : '否');
+    setTxt('mvWin', SC.luxWin);
+    setTxt('mgWin', gapW);
+    setTxt('mvCorr', SC.luxCorr);
+    setTxt('mgCorr', gapC);
+    setTxt('mtOut', dW + '% / ' + dC + '%');
+    markRow(byId('mtYes'),  any, !any);
+    markRow(byId('mtGapW'), any && gapW > 0, !any);
+    markRow(byId('mtGapC'), any && gapC > 0, !any);
+    markRow(byId('mtNo'),   !any, false);
+    markRow(byId('mtDelay'), false, true);
+
+    /* ③ 状态机：本演示只有 off / on 两态，delay 交给真实固件 */
+    const fOff = byId('fsmOff'), fOn = byId('fsmOn'), fDelay = byId('fsmDelay');
+    if (fOff) fOff.classList.toggle('live', !any);
+    if (fOn)  fOn.classList.toggle('live', any);
+    if (fDelay) fDelay.classList.toggle('live', false);
+    const lk1 = byId('lk1'), lk2 = byId('lk2'), lk3 = byId('lk3');
+    if (lk1) lk1.classList.toggle('live', !any);
+    if (lk2) lk2.classList.toggle('live', any);
+    if (lk3) lk3.classList.toggle('live', false);
+  }
+
+  /* ============================================================
+     串口输出
+     ============================================================ */
+  const serial = byId('serial');
+  function log(mod, text, cls){
+    if (!serial) return;
+    const now = new Date();
+    const ts = String(now.getHours()).padStart(2,'0') + ':' +
+               String(now.getMinutes()).padStart(2,'0') + ':' +
+               String(now.getSeconds()).padStart(2,'0');
+    const d = document.createElement('div');
+    d.className = 'sl ' + (cls || 'c-dim');
+    d.innerHTML = '<span class="tm">[' + ts + ']</span>' +
+                  '<span class="md">' + mod + '</span>' + text;
+    serial.appendChild(d);
+    serial.scrollTop = serial.scrollHeight;
+    while (serial.children.length > 80) serial.removeChild(serial.firstChild);
+  }
+
+  /* ============================================================
+     规则引擎（和 rule.js 同一套算法）
+     ============================================================ */
+  function need(lux){
+    return clamp((TARGET - lux) / TARGET * 100, 0, 100);
+  }
+
+  function runCycle(manual){
+    const st = {
+      people: SC.people > 0,
+      luxWin: SC.luxWin,
+      luxCorr: SC.luxCorr,
+      offline: SC.offline
+    };
+
+    cycles++;
+
+    let key, res;
+    if (!st.people){
+      key = 'off';
+      res = { win: 0, corr: 0, why: '无人 → 延时关灯' };
+    } else if (st.offline){
+      key = 'offline';
+      res = { win: need(st.luxWin), corr: need(st.luxCorr), why: '断网 → 网关本地接管' };
+    } else {
+      key = 'on';
+      res = { win: need(st.luxWin), corr: need(st.luxCorr), why: '按需补光' };
+    }
+
+    SC.bWin  = res.win;
+    SC.bCorr = res.corr;
+    syncHud();
+    kick();
+
+    log('sensors',
+        'lux ' + st.luxWin + ' / ' + st.luxCorr + ' · PIR ' +
+        (st.people ? '有人' : '无人') + (st.offline ? ' · 离线' : ''),
+        'c-dim');
+
+    playTrace(TRACE[key], function(){
+      log('rule', res.why, (res.win + res.corr) > 0 ? 'c-info' : 'c-dim');
+      log('actuator',
+          'A ' + Math.round(res.win) + '% · B ' + Math.round(res.corr) + '% → ' +
+          watts(res.win, res.corr).toFixed(1) + ' W',
+          (res.win + res.corr) > 0 ? 'c-good' : 'c-dim');
+      log('net',
+          st.offline ? 'MQTT 离线，跳过上报' : 'MQTT /class/light/state ✓',
+          st.offline ? 'c-bad' : 'c-net');
+    });
+
+    if (manual) log('main', '▶ 手动触发一次规则执行', 'c-warn');
+  }
+
+  /* ============================================================
+     控件绑定
+     ============================================================ */
+  const rgP = byId('rgPeople'), rgW = byId('rgLuxWin2'), rgC = byId('rgLuxCorr2');
+
+  if (rgP) rgP.addEventListener('input', function(e){
+    SC.people = +e.target.value;
+    const o = byId('vPeople'); if (o) o.textContent = SC.people;
+    syncHud(); kick();
+  });
+
+  if (rgW) rgW.addEventListener('input', function(e){
+    SC.luxWin = +e.target.value;
+    const o = byId('vLuxWin2'); if (o) o.textContent = SC.luxWin;
+    syncHud(); kick();
+  });
+
+  if (rgC) rgC.addEventListener('input', function(e){
+    SC.luxCorr = +e.target.value;
+    const o = byId('vLuxCorr2'); if (o) o.textContent = SC.luxCorr;
+    syncHud(); kick();
+  });
+
+  const btnRun = byId('btnRun');
+  if (btnRun) btnRun.addEventListener('click', function(){ runCycle(true); });
+
+  const btnOff = byId('btnOff');
+  if (btnOff) btnOff.addEventListener('click', function(){
+    SC.offline = !SC.offline;
+    btnOff.setAttribute('aria-pressed', SC.offline ? 'true' : 'false');
+    btnOff.textContent = SC.offline ? '📴 已断网 · 本地接管' : '📴 模拟断网';
+    log('net',
+        SC.offline ? '⚠ WiFi 断开 · 云端失联，网关切本地规则'
+                   : '📡 WiFi 重连成功 · 恢复云端下发',
+        SC.offline ? 'c-bad' : 'c-net');
+    syncHud();
+    runCycle(false);
+  });
+
+  const PRESETS = {
+    clear:  { people: 6, luxWin: 620, luxCorr: 150 },
+    cloudy: { people: 6, luxWin: 320, luxCorr: 120 },
+    dusk:   { people: 6, luxWin: 110, luxCorr: 60  },
+    night:  { people: 6, luxWin: 8,   luxCorr: 4   },
+    empty:  { people: 0, luxWin: 520, luxCorr: 130 }
+  };
+
+  const pbtns = document.querySelectorAll('.ctrl-presets .pbtn');
+  Array.prototype.forEach.call(pbtns, function(b){
+    b.addEventListener('click', function(){
+      const p = PRESETS[b.getAttribute('data-p')];
+      if (!p) return;
+      SC.people = p.people;
+      SC.luxWin = p.luxWin;
+      SC.luxCorr = p.luxCorr;
+
+      if (rgP) rgP.value = p.people;
+      if (rgW) rgW.value = p.luxWin;
+      if (rgC) rgC.value = p.luxCorr;
+      const oP = byId('vPeople'), oW = byId('vLuxWin2'), oC = byId('vLuxCorr2');
+      if (oP) oP.textContent = p.people;
+      if (oW) oW.textContent = p.luxWin;
+      if (oC) oC.textContent = p.luxCorr;
+
+      Array.prototype.forEach.call(pbtns, function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+
+      syncHud();
+      runCycle(false);
+    });
+  });
+
+  /* ============================================================
+     启动
+     ============================================================ */
+  let resizeT = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeT);
+    resizeT = setTimeout(function(){
+      fit();
+      kick();
+      paint();
+    }, 120);
+  }, { passive: true });
+
+  function start(){
+    fit();
+
+    SC.bWin  = SC.people > 0 ? need(SC.luxWin) : 0;
+    SC.bCorr = SC.people > 0 ? need(SC.luxCorr) : 0;
+
+    showFile('rule');
+    syncHud();
+    paint();
+    kick();
+
+    log('sys',  'ESP32 启动完成 · GPIO 初始化 OK', 'c-good');
+    log('net',  'WiFi 已连接 · 订阅 /class/light/cmd', 'c-info');
+    log('sensors', 'BH1750 ×2 就绪：靠窗 ' + SC.luxWin + ' lux，走廊 ' + SC.luxCorr + ' lux', 'c-dim');
+    log('sensors', 'HC-SR501 ×2 就绪：检测到 ' + SC.people + ' 人', 'c-dim');
+    log('main', '规则引擎启动 · 周期 5000 ms', 'c-good');
+
+    setTimeout(function(){ runCycle(false); }, 1200);
+    setInterval(function(){
+      if (document.hidden) return;
+      runCycle(false);
+    }, 5000);
+  }
+
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start);
+})();
+</script>
+</body>
+</html>

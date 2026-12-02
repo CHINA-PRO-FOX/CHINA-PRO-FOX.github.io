@@ -1074,6 +1074,169 @@ html[data-ui="new"] .bx-ad-cf:hover{background:linear-gradient(90deg,rgba(255,13
   .upload-button,.preview-button{box-shadow:none;border:1px solid #999;background:#f2f2f2;color:#111}
 }
 </style>
+<style id="ms-style">
+/* ===== 从 Minecraft 模组导入结构（弹窗） ===== */
+.ms-mod-main{
+  order:0;
+  font-family:inherit;font-size:8.3px;font-weight:600;color:#dbe4f2;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);
+  border-radius:5px;padding:5px 8px;cursor:pointer;white-space:nowrap;margin-left:4px;
+}
+.ms-mod-main:hover{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.3)}
+.ms-save-main{background:rgba(120,200,255,.09);border-color:rgba(120,200,255,.26);color:#b9dcf8}
+.ms-save-main:hover{background:rgba(120,200,255,.18);border-color:rgba(120,200,255,.46);color:#fff}
+
+.ms-modal{
+  position:fixed;inset:0;z-index:9250;display:none;
+  align-items:center;justify-content:center;padding:12px;
+  background:rgba(6,9,15,.87);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.ms-modal.on{display:flex}
+.ms-modal-box{
+  display:flex;flex-direction:column;
+  width:min(660px,100%);max-height:100%;
+  background:#0e1219;border:1px solid rgba(255,255,255,.14);
+  border-radius:9px;overflow:hidden;
+  box-shadow:0 20px 52px -17px rgba(0,0,0,.85);
+}
+
+.ms-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 11px;border-bottom:1px solid rgba(255,255,255,.09);flex:none}
+.ms-hd-t{min-width:0}
+.ms-hd h2{margin:0;font-size:9.6px;font-weight:700;color:#eef3fb;letter-spacing:.15px}
+.ms-hd p{margin:1.5px 0 0;font-size:7.5px;color:#7f8ea6;font-weight:400;letter-spacing:0}
+.ms-x{
+  font-family:inherit;font-size:11.2px;line-height:1;color:#9fb0c8;
+  background:transparent;border:0;padding:2px 5px;border-radius:5px;cursor:pointer;flex:none;
+}
+.ms-x:hover{background:rgba(255,255,255,.1);color:#fff}
+
+.ms-bd{padding:10px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+
+.ms-drop{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  min-height:112px;border:2px dashed rgba(255,255,255,.16);border-radius:7px;
+  color:#8d9cb4;font-size:8.6px;cursor:pointer;text-align:center;padding:12px;
+  transition:border-color .16s,background .16s,color .16s;
+}
+.ms-drop:hover,.ms-drop.over{border-color:rgba(122,170,255,.72);color:#c2d3ea;background:rgba(122,170,255,.07)}
+.ms-drop-ico{font-size:15px;line-height:1;color:#7a9fd8}
+.ms-drop-t{font-weight:600;color:#c6d4e8;font-size:9px}
+.ms-drop-s{font-size:7.6px;color:#6f7f96}
+
+.ms-status{
+  font-size:8.4px;padding:6px 8px;border-radius:6px;
+  background:rgba(255,255,255,.05);color:#a8b8cd;border:1px solid rgba(255,255,255,.08);
+  word-break:break-word;
+}
+.ms-status.ok{color:#6fd18a;border-color:rgba(111,209,138,.28);background:rgba(111,209,138,.08)}
+.ms-status.err{color:#ff8b83;border-color:rgba(255,139,131,.28);background:rgba(255,139,131,.08)}
+
+.ms-listwrap{display:flex;flex-direction:column;gap:6px;min-height:0}
+.ms-bar{display:flex;align-items:center;gap:5px}
+.ms-search{
+  flex:1;min-width:0;font-family:inherit;font-size:8.4px;color:#dbe4f2;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  border-radius:5px;padding:4px 7px;outline:none;
+}
+.ms-search:focus{border-color:rgba(122,170,255,.6)}
+.ms-search::placeholder{color:#66748a}
+.ms-mini{
+  font-family:inherit;font-size:8px;font-weight:600;color:#b6c5da;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+  border-radius:5px;padding:4px 7px;cursor:pointer;white-space:nowrap;
+}
+.ms-mini:hover{background:rgba(255,255,255,.15);color:#fff}
+.ms-cnt{font-size:7.8px;color:#7f8ea6;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+
+.ms-list{
+  max-height:270px;overflow:auto;
+  border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.03);
+}
+.ms-item{
+  display:flex;align-items:center;gap:7px;padding:5px 8px;
+  font-size:8.2px;color:#c9d6e6;cursor:pointer;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.ms-item:last-child{border-bottom:0}
+.ms-item:hover{background:rgba(122,170,255,.08)}
+.ms-item.bad{color:#ff8b83;cursor:default}
+.ms-item.bad:hover{background:rgba(255,139,131,.08)}
+.ms-item input{margin:0;flex:none;width:9px;height:9px;accent-color:#5b8fd6;cursor:pointer}
+.ms-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-size{font-size:7.4px;color:#7f8ea6;font-variant-numeric:tabular-nums;flex:none}
+.ms-blk{font-size:7.4px;color:#7f8ea6;min-width:46px;text-align:right;flex:none}
+
+.ms-row{display:flex;align-items:center;gap:8px}
+.ms-lab{font-size:8px;color:#8b9ab0;flex:none;width:56px}
+.ms-seg{display:flex;gap:0;border:1px solid rgba(255,255,255,.13);border-radius:5px;overflow:hidden}
+.ms-seg button{
+  font-family:inherit;font-size:7.8px;font-weight:600;color:#9fb0c8;
+  background:transparent;border:0;padding:4px 8px;cursor:pointer;white-space:nowrap;
+}
+.ms-seg button:hover{background:rgba(255,255,255,.08);color:#dbe4f2}
+.ms-seg button.on{background:rgba(122,170,255,.22);color:#cfe0f7}
+
+.ms-help{border-top:1px solid rgba(255,255,255,.08);padding-top:7px}
+.ms-help summary{
+  font-size:8px;font-weight:600;color:#8b9ab0;cursor:pointer;outline:none;
+  list-style:none;display:flex;align-items:center;gap:5px;
+}
+.ms-help summary::-webkit-details-marker{display:none}
+.ms-help summary::before{content:'\25B8';font-size:7px;transition:transform .18s;display:inline-block}
+.ms-help[open] summary::before{transform:rotate(90deg)}
+.ms-help summary:hover{color:#8fb4e8}
+.ms-help-body ul{margin:6px 0 0 0;padding-left:14px;font-size:7.6px;line-height:1.7;color:#74849c}
+.ms-help-body li{margin:0}
+.ms-help-body code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:7.2px;
+  padding:1px 3px;border-radius:3px;background:rgba(255,255,255,.08);color:#9fb0c8;
+}
+
+.ms-ft{display:flex;align-items:center;gap:8px;padding:8px 11px;border-top:1px solid rgba(255,255,255,.09);flex:none}
+.ms-hint{flex:1;font-size:7.6px;color:#6f7f96;line-height:1.4}
+.ms-go{
+  font-family:inherit;font-size:8.8px;font-weight:700;color:#0d131c;
+  background:linear-gradient(180deg,#9cc2f2 0%,#5b8fd6 100%);
+  border:0;border-radius:6px;padding:6px 14px;cursor:pointer;white-space:nowrap;
+  transition:transform .15s,box-shadow .2s;
+}
+.ms-go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 14px rgba(91,143,214,.35)}
+.ms-go:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
+.ms-go-mc{
+  color:#0d1a11;
+  background:linear-gradient(180deg,#8fdcaa 0%,#3f9d63 100%);
+}
+.ms-go-mc:hover:not(:disabled){box-shadow:0 5px 14px rgba(63,157,99,.35)}
+.ms-note{
+  font-size:7.6px;line-height:1.5;color:#7f8ea6;
+  padding:6px 8px;border-radius:6px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);
+}
+
+.ms-toast{
+  position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);
+  padding:10px 18px;font-size:13px;color:#fff;
+  background:rgba(28,32,40,.96);border:1px solid rgba(255,255,255,.18);
+  border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;
+  z-index:9999;max-width:82vw;
+}
+.ms-toast.on{opacity:1;transform:translate(-50%,0)}
+.ms-toast.err{border-color:#e5534b}
+
+@media (max-width:560px){
+  .ms-lab{width:44px;font-size:7.4px}
+  .ms-list{max-height:34vh}
+  .ms-item{font-size:7.8px}
+  .ms-blk{display:none}
+}
+@media (max-height:520px){
+  .ms-drop{min-height:78px;padding:8px}
+  .ms-drop-ico{font-size:12px}
+  .ms-list{max-height:26vh}
+}
+</style>
 </head>
 <body>
 <main class="container">
@@ -9865,6 +10028,1602 @@ three/build/three.module.js:
   if(!window.__bxToast){ window.__bxToast = function(){}; }
   window.__bxImgPanel = { open: function(){ panel.classList.add('on'); } };
 })();
+</script>
+<script id="ms-script">
+
+/* ===== 从 1.20.1 Forge 模组导入结构 ===== */
+(function () {
+  'use strict';
+  if (window.__msLoaded) return;
+  window.__msLoaded = true;
+
+  /* ---------------- 通用小工具 ---------------- */
+
+  /* ================= 多语言 ================= */
+  var STR = {
+    zh: {
+      entry: '从模组导入',
+      entryTip: '从 1.20.1 Forge 模组 jar 里导入结构',
+      entrySave: '从存档导入',
+      entrySaveTip: '把 Minecraft 世界存档转成 schematic',
+      titleSave: '从存档导入结构',
+      subSave: '世界备份 .zip · region/*.mca',
+      dropTSave: '点击选择 或 拖入存档',
+      dropSSave: '世界备份 zip，或 region 文件夹里的 .mca（可多选）',
+      noRegion: '这个存档里没找到 region/*.mca',
+      saving: '解析区块 {1} / {2} …',
+      saveDone: '✓ 已读取存档：{1} 个区块，{2}',
+      saveEmpty: '存档里没有任何方块',
+      clipped: '存档太大，已裁到中心 {1}',
+      multiMod: '已累加 {1} 个 mod',
+      title: '从模组导入结构',
+      sub: '1.20.1 Forge · .jar',
+      dropT: '点击选择 或 拖入模组 jar',
+      dropS: '读取 data/<模组>/structures/*.nbt',
+      search: '搜索结构…',
+      all: '全选',
+      none: '清空',
+      labUnk: '未收录方块',
+      unkNearest: '近似颜色',
+      unkSkip: '跳过留空',
+      importBtn: '导入（Bloxd）',
+      importMc: '导入（Minecraft）',
+      importHint: '导入后回主界面点导出，超大结构会自动切成 zip',
+      mcWarn: '两个游戏的方块色卡不一样：Bloxd 版按 Bloxd 方块重新配一遍近色，Minecraft 版保留原方块不换色',
+      helpTitle: '支持的模组格式',
+      helpBody: '<ul>'
+        + '<li>Forge / NeoForge / Fabric 的 <code>.jar</code> 都能读（本质是 zip）</li>'
+        + '<li>结构路径：<code>data/&lt;命名空间&gt;/structures/*.nbt</code>，1.21+ 是 <code>structure/</code></li>'
+        + '<li>兼容 1.13+ 新格式和 1.12 及更早的老格式（含 AddBlocks 高位）</li>'
+        + '<li>gzip 压缩的结构文件也能读</li>'
+        + '<li>jigsaw、结构方块、头颅、花盆、锁链等 Bloxd 没有的方块会被忽略</li>'
+        + '<li>楼梯会换成同材质的台阶，木材按最接近的 Bloxd 树种近似</li>'
+        + '<li>一次选多个结构会沿 X 轴拼成一个大建筑再导入</li>'
+        + '</ul>',
+      close: '关闭',
+      reading: '正在读取 {1} …',
+      jarErr: '读取失败：{1}',
+      noStruct: '这个模组里没有结构文件（data/<模组>/structures/*.nbt）',
+      found: '找到 {1} 个结构，正在解析…',
+      parsing: '解析中 {1} / {2} …',
+      readDone: '✓ 已读取 {1} 个结构',
+      readDoneBad: '✓ 已读取 {1} 个结构，{2} 个解析失败（已标红）',
+      needPick: '先选至少一个结构',
+      convOne: '正在转换：{1}',
+      convMulti: '正在转换 {1} / {2}：{3}',
+      mergingN: '正在合并 {1} 个结构…',
+      importing: '正在导入：{1}',
+      importedOne: '✓ 已导入：{1}',
+      importedMany: '✓ 已合并 {1} 个结构并导入',
+      importFail: '导入失败：{1}',
+      badItem: '解析失败',
+      blkCount: '{1} 方块',
+      emptyList: '没有匹配的结构',
+      tooBig: '结构太大 {1}，浏览器内存不够',
+      mergeBig: '合并后太大（{1}），内存不够，少选几个试试',
+      noSize: '结构缺少 size 字段',
+      badSize: '结构尺寸无效 {1}',
+      unknownFmt: '无法识别的结构格式（既不是 1.13+ 也不是 1.12 老格式）',
+      coreNotReady: '转换器核心还没加载完成，请稍后再试',
+      nbtType: '不支持的 NBT 类型 {1}',
+      noGzip: '当前浏览器不支持 gzip 解压',
+      noDeflate: '当前浏览器不支持 deflate 解压',
+      notZip: '这不是有效的 zip / jar 文件',
+      zipBad: 'zip 目录偏移越界',
+      zipHdr: 'zip 条目头损坏',
+      zipMethod: '不支持的压缩方式 {1}'
+    },
+    en: {
+      entry: 'From minecraft mod',
+      entryTip: 'Import structures from a 1.20.1 Forge mod jar',
+      entrySave: 'From minecraft saves',
+      entrySaveTip: 'Turn a Minecraft world into a schematic',
+      titleSave: 'Import from a Minecraft world',
+      subSave: 'World backup .zip · region/*.mca',
+      dropTSave: 'Click to choose, or drop a world',
+      dropSSave: 'A world-backup zip, or the .mca files from region/ (multi-select)',
+      noRegion: 'No region/*.mca found in that world',
+      saving: 'Parsing chunk {1} / {2} …',
+      saveDone: '✓ Loaded world: {1} chunks, {2}',
+      saveEmpty: 'No blocks found in that world',
+      clipped: 'World too big, cropped to the centre {1}',
+      multiMod: 'Accumulated {1} mods',
+      title: 'Import structures from a mod',
+      sub: '1.20.1 Forge · .jar',
+      dropT: 'Click to choose, or drop a mod jar',
+      dropS: 'Reads data/<mod>/structures/*.nbt',
+      search: 'Search structures…',
+      all: 'All',
+      none: 'None',
+      labUnk: 'Unknown blocks',
+      unkNearest: 'Nearest color',
+      unkSkip: 'Skip (leave air)',
+      importBtn: 'Import (Bloxd)',
+      importMc: 'Import (Minecraft)',
+      importHint: 'Then hit Export; huge builds are auto-split into a zip',
+      mcWarn: 'The two games use different block palettes: the Bloxd build re-matches colors to Bloxd blocks, the Minecraft build keeps the original blocks untouched',
+      helpTitle: 'Supported mod formats',
+      helpBody: '<ul>'
+        + '<li>Forge / NeoForge / Fabric <code>.jar</code> all work (it is just a zip)</li>'
+        + '<li>Path: <code>data/&lt;namespace&gt;/structures/*.nbt</code>; <code>structure/</code> on 1.21+</li>'
+        + '<li>Handles the 1.13+ format and the legacy 1.12 format (with AddBlocks)</li>'
+        + '<li>Gzip-compressed structure files are fine</li>'
+        + '<li>Blocks Bloxd lacks (jigsaw, structure block, skulls, flower pots, chains) are skipped</li>'
+        + '<li>Stairs become the matching slab; wood types snap to the closest Bloxd wood</li>'
+        + '<li>Picking several structures merges them along X into one big build</li>'
+        + '</ul>',
+      close: 'Close',
+      reading: 'Reading {1} …',
+      jarErr: 'Failed to read: {1}',
+      noStruct: 'No structure files in this mod (data/<mod>/structures/*.nbt)',
+      found: 'Found {1} structures, parsing…',
+      parsing: 'Parsing {1} / {2} …',
+      readDone: '✓ Loaded {1} structures',
+      readDoneBad: '✓ Loaded {1} structures, {2} failed (marked red)',
+      needPick: 'Pick at least one structure first',
+      convOne: 'Converting: {1}',
+      convMulti: 'Converting {1} / {2}: {3}',
+      mergingN: 'Merging {1} structures…',
+      importing: 'Importing: {1}',
+      importedOne: '✓ Imported: {1}',
+      importedMany: '✓ Merged {1} structures and imported',
+      importFail: 'Import failed: {1}',
+      badItem: 'parse failed',
+      blkCount: '{1} blocks',
+      emptyList: 'No matching structures',
+      tooBig: 'Structure too large {1} - out of browser memory',
+      mergeBig: 'Merged result too large ({1}) - out of memory, pick fewer',
+      noSize: 'Structure has no size field',
+      badSize: 'Invalid structure size {1}',
+      unknownFmt: 'Unrecognized structure format (neither 1.13+ nor legacy 1.12)',
+      coreNotReady: 'Converter core is not ready yet, try again in a moment',
+      nbtType: 'Unsupported NBT tag type {1}',
+      noGzip: 'This browser cannot decompress gzip',
+      noDeflate: 'This browser cannot decompress deflate',
+      notZip: 'Not a valid zip / jar file',
+      zipBad: 'zip central directory offset out of range',
+      zipHdr: 'Corrupt zip entry header',
+      zipMethod: 'Unsupported compression method {1}'
+    }
+  };
+
+  /* 语言跟随页面顶部那个地球按钮（window.__bloxdLang），不再自己判断地区 */
+  var LANG = (window.__bloxdLang === 'zh') ? 'zh' : 'en';
+
+  function T(k) {
+    var d = STR[LANG] || STR.en;
+    if (d[k] !== undefined) return d[k];
+    if (STR.en[k] !== undefined) return STR.en[k];
+    return k;
+  }
+
+  function t(k, a, b, c) {
+    var v = T(k);
+    if (a !== undefined) v = v.replace('{1}', a);
+    if (b !== undefined) v = v.replace('{2}', b);
+    if (c !== undefined) v = v.replace('{3}', c);
+    return v;
+  }
+
+  function applyLang() {
+    var root = modal || document;
+    var i, els;
+    els = root.querySelectorAll('[data-i18n]');
+    for (i = 0; i < els.length; i++) els[i].textContent = T(els[i].getAttribute('data-i18n'));
+    els = root.querySelectorAll('[data-i18n-html]');
+    for (i = 0; i < els.length; i++) els[i].innerHTML = T(els[i].getAttribute('data-i18n-html'));
+    els = root.querySelectorAll('[data-i18n-ph]');
+    for (i = 0; i < els.length; i++) els[i].setAttribute('placeholder', T(els[i].getAttribute('data-i18n-ph')));
+    var xb = document.getElementById('ms-x');
+    if (xb) xb.setAttribute('aria-label', T('close'));
+    if (entryBtn) {
+      entryBtn.textContent = T('entry');
+      entryBtn.title = T('entryTip');
+    }
+    if (entrySaveBtn) {
+      entrySaveBtn.textContent = T('entrySave');
+      entrySaveBtn.title = T('entrySaveTip');
+    }
+    if (listEl) render();
+  }
+
+  function tick() {
+    return new Promise(function (r) {
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { setTimeout(r, 0); });
+      else setTimeout(r, 0);
+    });
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function toast(msg, isErr) {
+    try {
+      if (typeof window.__bxToast === 'function') { window.__bxToast(msg, isErr); return; }
+    } catch (e) {}
+    var d = document.createElement('div');
+    d.className = 'ms-toast' + (isErr ? ' err' : '');
+    d.textContent = msg;
+    document.body.appendChild(d);
+    requestAnimationFrame(function () { d.classList.add('on'); });
+    setTimeout(function () {
+      d.classList.remove('on');
+      setTimeout(function () { d.remove(); }, 320);
+    }, 2600);
+  }
+
+  /* ---------------- NBT 读取 ---------------- */
+  var _dec = new TextDecoder('utf-8');
+
+  function NbtReader(buf) {
+    this.dv = new DataView(buf);
+    this.u8 = new Uint8Array(buf);
+    this.p = 0;
+  }
+  NbtReader.prototype = {
+    i8: function () { return this.dv.getInt8(this.p++); },
+    u8v: function () { return this.dv.getUint8(this.p++); },
+    i16: function () { var v = this.dv.getInt16(this.p); this.p += 2; return v; },
+    u16: function () { var v = this.dv.getUint16(this.p); this.p += 2; return v; },
+    i32: function () { var v = this.dv.getInt32(this.p); this.p += 4; return v; },
+    i64: function () {
+      var hi = this.dv.getInt32(this.p), lo = this.dv.getUint32(this.p + 4);
+      this.p += 8;
+      return hi * 4294967296 + lo;
+    },
+    f32: function () { var v = this.dv.getFloat32(this.p); this.p += 4; return v; },
+    f64: function () { var v = this.dv.getFloat64(this.p); this.p += 8; return v; },
+    str: function () {
+      var n = this.dv.getUint16(this.p); this.p += 2;
+      var s = _dec.decode(this.u8.subarray(this.p, this.p + n));
+      this.p += n;
+      return s;
+    },
+    raw: function (n) { var a = this.u8.subarray(this.p, this.p + n); this.p += n; return a; }
+  };
+
+  function nbtPayload(r, type) {
+    var n, i, arr;
+    switch (type) {
+      case 1: return r.i8();
+      case 2: return r.i16();
+      case 3: return r.i32();
+      case 4: return r.i64();
+      case 5: return r.f32();
+      case 6: return r.f64();
+      case 7: n = r.i32(); return r.raw(n);
+      case 8: return r.str();
+      case 9: {
+        var et = r.u8v(); n = r.i32();
+        arr = new Array(n);
+        for (i = 0; i < n; i++) arr[i] = nbtPayload(r, et);
+        return { __list: et, value: arr };
+      }
+      case 10: {
+        var o = {};
+        for (;;) {
+          var t = r.u8v();
+          if (t === 0) break;
+          var nm = r.str();
+          o[nm] = nbtPayload(r, t);
+        }
+        return o;
+      }
+      case 11: {
+        n = r.i32(); arr = new Int32Array(n);
+        for (i = 0; i < n; i++) arr[i] = r.i32();
+        return arr;
+      }
+      case 12: {
+        /* TAG_Long_Array：block states 的位打包必须保 64 位精度，
+           不能走 Number（会丢低比特），所以拆成 hi/lo 两半 */
+        n = r.i32();
+        var hiA = new Int32Array(n), loA = new Uint32Array(n);
+        for (i = 0; i < n; i++) {
+          hiA[i] = r.dv.getInt32(r.p);
+          loA[i] = r.dv.getUint32(r.p + 4);
+          r.p += 8;
+        }
+        return { __longs: n, hi: hiA, lo: loA };
+      }
+      default: throw new Error(t('nbtType', type));
+    }
+  }
+
+  function nbtParse(buf) {
+    var r = new NbtReader(buf);
+    var t = r.u8v();
+    if (t === 0) return null;
+    r.str();
+    return nbtPayload(r, t);
+  }
+
+  /* ---------------- gzip ---------------- */
+  async function maybeGunzip(buf) {
+    var u8 = new Uint8Array(buf);
+    if (u8.length > 2 && u8[0] === 0x1f && u8[1] === 0x8b) {
+      if (typeof DecompressionStream === 'undefined') throw new Error(T('noGzip'));
+      var ds = new DecompressionStream('gzip');
+      var blob = new Blob([u8]);
+      return await new Response(blob.stream().pipeThrough(ds)).arrayBuffer();
+    }
+    return buf;
+  }
+
+  /* ---------------- ZIP 读取 ---------------- */
+  async function zipList(buf) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf);
+    var eocd = -1;
+    var min = Math.max(0, u8.length - 65558);
+    for (var i = u8.length - 22; i >= min; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error(T('notZip'));
+    var count = dv.getUint16(eocd + 10, true);
+    var cdOff = dv.getUint32(eocd + 16, true);
+    if (cdOff >= u8.length) throw new Error(T('zipBad'));
+    var out = [], p = cdOff;
+    for (var k = 0; k < count; k++) {
+      if (p + 46 > u8.length) break;
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      var method = dv.getUint16(p + 10, true);
+      var csize = dv.getUint32(p + 20, true);
+      var usize = dv.getUint32(p + 24, true);
+      var nlen = dv.getUint16(p + 28, true);
+      var elen = dv.getUint16(p + 30, true);
+      var clen = dv.getUint16(p + 32, true);
+      var lho = dv.getUint32(p + 42, true);
+      var name = _dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+      out.push({ name: name, method: method, csize: csize, usize: usize, lho: lho });
+      p += 46 + nlen + elen + clen;
+    }
+    return out;
+  }
+
+  async function zipRead(buf, e) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf);
+    var p = e.lho;
+    if (dv.getUint32(p, true) !== 0x04034b50) throw new Error(T('zipHdr'));
+    var nlen = dv.getUint16(p + 26, true);
+    var elen = dv.getUint16(p + 28, true);
+    var start = p + 30 + nlen + elen;
+    var data = u8.subarray(start, start + e.csize);
+    if (e.method === 0) return data.slice().buffer;
+    if (e.method === 8) {
+      if (typeof DecompressionStream === 'undefined') throw new Error(T('noDeflate'));
+      var ds = new DecompressionStream('deflate-raw');
+      var blob = new Blob([data]);
+      return await new Response(blob.stream().pipeThrough(ds)).arrayBuffer();
+    }
+    throw new Error(t('zipMethod', e.method));
+  }
+
+  /* ---------------- 结构 NBT → fromSchem 需要的格式 ---------------- */
+  function int3(v) {
+    if (v == null) return null;
+    if (v instanceof Int32Array) return [v[0], v[1], v[2]];
+    if (Array.isArray(v)) return v;
+    if (v && v.__list !== undefined) return v.value;
+    return null;
+  }
+
+  /* ---------------- 方块 ID 归一化 ----------------
+     Bloxd 的 mc→bloxd 映射表（py，518 条）覆盖不全，MC 1.20 有 1000+ 方块。
+     未收录的方块会被转成泥土或灰色近似，所以这里做三层兜底：
+       1) 结构里没意义/Bloxd 没有的方块直接当空气
+       2) 常见但 py 缺的方块用 EXTRA 补
+       3) 剩下的按前缀/后缀逐层简化，命中 py 里更基础的方块
+  ------------------------------------------------ */
+  var AIR_LIKE = /^(?:minecraft:)?(?:air|cave_air|void_air|structure_void|jigsaw|structure_block|barrier|light|moving_piston|chain|sea_pickle|iron_bars|tripwire|flower_pot|potted_[a-z_]+|(?:skeleton|wither_skeleton|stegosaurus|zombie|creeper|player|dragon|piglin)_(?:skull|head))(?=$|\[)/;
+
+  function isAirLike(id) { return AIR_LIKE.test(id); }
+
+  var EXTRA = {
+    lantern: 'Lantern',
+    chiseled_nether_bricks: 'Dark Red Brick',
+    nether_bricks: 'Dark Red Brick',
+    cracked_nether_bricks: 'Dark Red Brick',
+    soul_lantern: 'Light Blue Neon',
+    spawner: 'Empty Spawner Block',
+    redstone_wire: 'Wire',
+    brick_stairs: 'Bricks',
+    brick_slab: 'Bricks Slab',
+    nether_brick_stairs: 'Dark Red Brick',
+    nether_brick_slab: 'Dark Red Brick',
+    nether_brick_fence: 'Dark Red Brick',
+    nether_brick_wall: 'Dark Red Brick',
+    prismarine_brick_stairs: 'Green Bricks',
+    prismarine_brick_slab: 'Green Bricks',
+    prismarine_stairs: 'Green Stone',
+    prismarine_slab: 'Green Stone',
+    dark_prismarine_stairs: 'Green Stone',
+    dark_prismarine_slab: 'Green Stone',
+    spruce_stairs: 'Pine Wood Planks',
+    spruce_slab: 'Pine Slab',
+    birch_stairs: 'Aspen Wood Planks',
+    birch_slab: 'Aspen Slab',
+    acacia_stairs: 'Cedar Wood Planks',
+    acacia_slab: 'Cedar Slab',
+    jungle_stairs: 'Jungle Wood Planks',
+    jungle_slab: 'Jungle Slab',
+    cherry_stairs: 'Plum Wood Planks',
+    cherry_slab: 'Plum Slab',
+    dark_oak_stairs: 'Brown Wood Planks',
+    dark_oak_slab: 'Brown Slab',
+    warped_stairs: 'Cyan Wood Planks',
+    warped_slab: 'Cyan Slab',
+    crimson_stairs: 'Red Wood Planks',
+    crimson_slab: 'Red Slab',
+    bamboo_stairs: 'Bamboo Wood Planks',
+    bamboo_slab: 'Bamboo Slab',
+    mangrove_stairs: 'Palm Wood Planks',
+    mangrove_slab: 'Palm Slab'
+  };
+
+  var COLOR_WORDS = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'];
+
+  function titleCase(s) {
+    return s.split('_').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+  }
+
+  /* 按规则补出来的映射（旗帜之类成组的） */
+  function extraOf(base) {
+    if (EXTRA[base]) return EXTRA[base];
+    var m = base.match(/^(light_gray|light_blue|white|orange|magenta|yellow|lime|pink|gray|cyan|purple|blue|brown|green|red|black)_(?:wall_)?banner$/);
+    if (m) return titleCase(m[1]) + ' Banner';
+    return null;
+  }
+
+  var PREFIX_DROP = ['chiseled_', 'cracked_', 'mossy_', 'polished_', 'cut_', 'smooth_', 'stripped_', 'waxed_', 'infested_', 'dead_'];
+  var SUFFIX_DROP = ['_bricks', '_brick', '_slab', '_stairs', '_wall', '_fence', '_gate', '_door', '_trapdoor', '_button', '_pressure_plate', '_pillar', '_carpet', '_pane', '_bars', '_ore', '_block', '_planks', '_log', '_wood', '_leaves', '_sapling', '_sign', '_head', '_skull'];
+
+  function simplifyId(base, py) {
+    var seen = {}, cands = [];
+    function push(v) { if (v && !seen[v]) { seen[v] = 1; cands.push(v); } }
+    push(base);
+    for (var round = 0; round < 3; round++) {
+      var cur = cands.slice();
+      for (var i = 0; i < cur.length; i++) {
+        var c = cur[i];
+        for (var j = 0; j < PREFIX_DROP.length; j++) {
+          if (c.indexOf(PREFIX_DROP[j]) === 0) push(c.slice(PREFIX_DROP[j].length));
+        }
+        for (var j = 0; j < SUFFIX_DROP.length; j++) {
+          var suf = SUFFIX_DROP[j];
+          if (c.length > suf.length && c.slice(-suf.length) === suf) {
+            var cut = c.slice(0, -suf.length);
+            if (suf === '_stairs') push(cut + '_slab');
+            push(cut);
+            push(cut + 's');
+            push(cut + '_block');
+          }
+        }
+      }
+    }
+    for (var i = 0; i < cands.length; i++) if (py[cands[i]] !== undefined) return cands[i];
+    return null;
+  }
+
+  /* 把简化结果接进转换器的颜色近似链路：
+     未收录方块先按 EXTRA / 简化命中 py，再拿它的颜色去找最近的 Bloxd 方块 */
+  var _nearestPatched = false;
+  function patchNearest() {
+    if (_nearestPatched) return;
+    var cb = globalThis.__convBridge;
+    if (!cb || typeof cb.nearestRgb !== 'function') return;
+    var orig = cb.nearestRgb;
+    var py = cb.mcNames || {};
+    cb.nearestRgb = function (name) {
+      var base = String(name).replace(/^minecraft:/, '').split('[')[0];
+      var ex = extraOf(base);
+      if (ex) {
+        var id = cb.bloxdTable && cb.bloxdTable[ex];
+        if (id != null) return id;
+      }
+      var simp = simplifyId(base, py);
+      if (simp) {
+        var r = orig(simp);
+        if (r != null) return r;
+      }
+      return orig(name);
+    };
+    _nearestPatched = true;
+  }
+
+  function blockIdOf(entry) {
+    if (typeof entry === 'string') return entry;
+    var n = entry.Name;
+    if (entry.Properties) {
+      var keys = Object.keys(entry.Properties).sort();
+      if (keys.length) {
+        n += '[' + keys.map(function (k) { return k + '=' + entry.Properties[k]; }).join(',') + ']';
+      }
+    }
+    return n;
+  }
+
+  /* 把 py 查不到的方块 ID 简化成 py 里更基础的那个，交给转换器正常走映射，
+     而不是掉进颜色近似或泥土兜底 */
+  function normalizeId(id) {
+    var cb = globalThis.__convBridge;
+    var py = cb && cb.mcNames;
+    if (!py) return id;
+    var m = /^(minecraft:)?([^\[]+)(\[.*\])?$/.exec(id);
+    if (!m) return id;
+    var pre = m[1] || '', base = m[2], props = m[3] || '';
+    if (py[base] !== undefined) return id;
+    var simp = simplifyId(base, py);
+    if (simp) return pre + simp + props;
+    return id;
+  }
+
+  /* 按需分配方块数组：不再死卡 4000 万格。
+     MC 的 .schem 本身没有体积上限；Bloxd 那边转换器导出时会自己按区块上限
+     切片打 zip（exportAs -> splitBloxdschem -> downloadZip）。
+     所以只有浏览器真的分配不出来时才报错。 */
+  function allocBlocks(total, W, H, L) {
+    if (!(total > 0) || total > 2147483647) {
+      throw new Error(t('tooBig', W + 'x' + H + 'x' + L));
+    }
+    try {
+      return new Uint32Array(total);
+    } catch (e) {
+      throw new Error(t('tooBig', W + 'x' + H + 'x' + L));
+    }
+  }
+
+  /* 输出 {width,height,length,blocks:Uint32Array,palette:{name:idx}}，
+     blocks 线性顺序与 Schematic.fromSchem 期望一致：y 外层、z 倒序、x 内层 */
+  function structureToFakeSchem(nbt, keepMc) {
+    var W, H, L, i, y, z, x;
+    var palette = { 'minecraft:air': 0 }, names = ['minecraft:air'];
+    var total, idx;
+
+    if (nbt.palette && nbt.palette.value && nbt.blocks && nbt.blocks.value) {
+      /* ---- 1.13+ 新格式 ---- */
+      var sz = int3(nbt.size);
+      if (!sz || sz.length < 3) throw new Error(t('noSize'));
+      W = sz[0] | 0; H = sz[1] | 0; L = sz[2] | 0;
+      if (W <= 0 || H <= 0 || L <= 0) throw new Error(t('badSize', W + 'x' + H + 'x' + L));
+
+      var palList = nbt.palette.value;
+      var remap = new Int32Array(palList.length);
+      for (i = 0; i < palList.length; i++) {
+        var s = keepMc ? blockIdOf(palList[i]) : normalizeId(blockIdOf(palList[i]));
+        if (isAirLike(s)) { remap[i] = 0; continue; }
+        var v = palette[s];
+        if (v === undefined) { v = names.length; palette[s] = v; names.push(s); }
+        remap[i] = v;
+      }
+
+      total = W * H * L;
+      idx = allocBlocks(total, W, H, L);
+
+      var list = nbt.blocks.value;
+      for (i = 0; i < list.length; i++) {
+        var blk = list[i];
+        var pos = int3(blk.pos);
+        if (!pos) continue;
+        x = pos[0] | 0; y = pos[1] | 0; z = pos[2] | 0;
+        if (x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= L) continue;
+        var st = blk.state | 0;
+        if (st < 0 || st >= remap.length) st = 0;
+        idx[(y * L + (L - 1 - z)) * W + x] = remap[st];
+      }
+
+    } else if (nbt.Palette && nbt.Blocks) {
+      /* ---- 1.12 及更早的老格式 ---- */
+      W = nbt.Width | 0; H = nbt.Height | 0; L = nbt.Length | 0;
+      if (W <= 0 || H <= 0 || L <= 0) throw new Error(t('badSize', W + 'x' + H + 'x' + L));
+
+      var palArr = nbt.Palette.value || [];
+      var remapOld = new Int32Array(palArr.length);
+      for (i = 0; i < palArr.length; i++) {
+        var nm = keepMc ? blockIdOf(palArr[i]) : normalizeId(blockIdOf(palArr[i]));
+        if (isAirLike(nm)) { remapOld[i] = 0; continue; }
+        if (palette[nm] === undefined) { palette[nm] = names.length; names.push(nm); }
+        remapOld[i] = palette[nm];
+      }
+
+      total = W * H * L;
+      idx = allocBlocks(total, W, H, L);
+
+      var raw = nbt.Blocks, add = nbt.AddBlocks;
+      for (y = 0; y < H; y++) {
+        for (z = 0; z < L; z++) {
+          for (x = 0; x < W; x++) {
+            var src = (y * L + z) * W + x;
+            var lo = raw[src] & 0xff;
+            var hi = add ? ((add[src >> 1] >> ((src & 1) * 4)) & 0x0f) : 0;
+            var pv = lo | (hi << 8);
+            if (pv >= remapOld.length) pv = 0;
+            idx[(y * L + (L - 1 - z)) * W + x] = remapOld[pv];
+          }
+        }
+      }
+
+    } else {
+      throw new Error(t('unknownFmt'));
+    }
+
+    return { width: W, height: H, length: L, blocks: idx, palette: palette, _names: names };
+  }
+
+  /* ---------------- 结构 → Schematic ---------------- */
+  async function itemToSchematic(it, keepMc) {
+    var S = window.Schematic;
+    if (!S) throw new Error(t('coreNotReady'));
+
+    if (keepMc) {
+      if (it.scMc) return it.scMc;
+      /* 存档已经有现成的 fake，直接用；模组结构才需要现解析 */
+      var f2 = it.fake ? it.fake : structureToFakeSchem(it.nbt, true);
+      it.fakeMc = f2;
+      it.scMc = await S.fromSchem(f2, it.id);
+      return it.scMc;
+    }
+
+    if (it.sc) return it.sc;
+    var fake;
+    if (it.fake) {
+      /* 存档的 palette 是原始 MC 名，走 Bloxd 前要简化一遍 */
+      fake = it.fakeBx || (it.fakeBx = remapFake(it.fake));
+    } else {
+      fake = structureToFakeSchem(it.nbt, false);
+      it.fake = fake;
+    }
+    it.sc = await S.fromSchem(fake, it.id);
+    return it.sc;
+  }
+
+  /* MC 版合并：直接拼 fake（palette 保留原始 minecraft: 名字，不做任何换色） */
+  function mergeFakes(fakes, gap) {
+    var W = 0, H = 0, L = 0, i, j;
+    for (i = 0; i < fakes.length; i++) {
+      W += fakes[i].width;
+      if (fakes[i].height > H) H = fakes[i].height;
+      if (fakes[i].length > L) L = fakes[i].length;
+    }
+    W += gap * (fakes.length - 1);
+    var total = W * H * L;
+    var palette = { 'minecraft:air': 0 }, names = ['minecraft:air'];
+    var idx;
+    try { idx = new Uint32Array(total); }
+    catch (e) { throw new Error(t('mergeBig', W + 'x' + H + 'x' + L)); }
+    var ox = 0;
+    for (i = 0; i < fakes.length; i++) {
+      var f = fakes[i];
+      var map = new Int32Array(f._names.length);
+      for (j = 0; j < f._names.length; j++) {
+        var nm = f._names[j];
+        var v = palette[nm];
+        if (v === undefined) { v = names.length; palette[nm] = v; names.push(nm); }
+        map[j] = v;
+      }
+      for (var y = 0; y < f.height; y++) {
+        for (var z = 0; z < f.length; z++) {
+          var srcRow = (y * f.length + z) * f.width;
+          var dstRow = (y * L + z) * W + ox;
+          for (var x = 0; x < f.width; x++) {
+            var val = f.blocks[srcRow + x];
+            if (val) idx[dstRow + x] = map[val];
+          }
+        }
+      }
+      ox += f.width + gap;
+    }
+    return { width: W, height: H, length: L, blocks: idx, palette: palette, _names: names };
+  }
+
+  /* ---------------- 合并：沿 X 轴排列 ---------------- */
+  async function mergeToBloxd(parts, gap, name) {
+    var W = 0, H = 0, L = 0, i, j;
+    for (i = 0; i < parts.length; i++) {
+      W += parts[i].width;
+      if (parts[i].height > H) H = parts[i].height;
+      if (parts[i].length > L) L = parts[i].length;
+    }
+    W += gap * (parts.length - 1);
+
+    var CX = Math.ceil(W / 32), CY = Math.ceil(H / 32), CZ = Math.ceil(L / 32);
+    var bw = CX * 32, bh = CY * 32, bl = CZ * 32;
+    var total = bw * bh * bl;
+
+    /* bloxd chunk 布局：index = x*1024 + y*32 + z（x 最外层），
+       与 _writeBloxdChunk / fromBloxdschem 的 ndarray(x,y,z) 约定一致。
+       大缓冲用同一布局：index = x*(bh*bl) + y*bl + z */
+    var yz = bh * bl;
+    var buf;
+    try { buf = new Uint16Array(total); }
+    catch (e) { throw new Error(t('mergeBig', W + 'x' + H + 'x' + L)); }
+    var ox = 0;
+    for (var p = 0; p < parts.length; p++) {
+      var pt = parts[p];
+      for (var c = 0; c < pt.chunks.length; c++) {
+        var ch = pt.chunks[c];
+        var bx = ch.x * 32, by = ch.y * 32, bz = ch.z * 32;
+        var xMax = Math.min(32, pt.width - bx);
+        var yMax = Math.min(32, pt.height - by);
+        var zMax = Math.min(32, pt.length - bz);
+        for (var x = 0; x < xMax; x++) {
+          var dstX = (ox + bx + x) * yz;
+          var srcX = x * 1024;
+          for (var y = 0; y < yMax; y++) {
+            var dstRow = dstX + (by + y) * bl + bz;
+            var srcRow = srcX + y * 32;
+            for (var z = 0; z < zMax; z++) {
+              var v = ch.blocks[srcRow + z];
+              if (v) buf[dstRow + z] = v;
+            }
+          }
+        }
+      }
+      ox += pt.width + gap;
+    }
+
+    var chunks = [];
+    for (var cx = 0; cx < CX; cx++) {
+      for (var cy = 0; cy < CY; cy++) {
+        for (var cz = 0; cz < CZ; cz++) {
+          var blocks = new Array(32768);
+          for (var xx = 0; xx < 32; xx++) {
+            var baseX = (cx * 32 + xx) * yz;
+            var kx = xx * 1024;
+            for (var yy = 0; yy < 32; yy++) {
+              var baseRow = baseX + (cy * 32 + yy) * bl + cz * 32;
+              var k = kx + yy * 32;
+              for (var zz = 0; zz < 32; zz++) blocks[k + zz] = buf[baseRow + zz];
+            }
+          }
+          chunks.push({ x: cx, y: cy, z: cz, blocks: blocks });
+        }
+      }
+    }
+
+    return { name: name, x: 0, y: 0, z: 0, width: W, height: H, length: L, chunks: chunks };
+  }
+  /* ---------------- 状态 ---------------- */
+  var state = {
+    mode: 'mod',
+    list: [],
+    running: false
+  };
+
+  /* ---------------- DOM ---------------- */
+  var modal = null, listEl = null, statusEl = null, searchEl = null,
+      cntEl = null, listWrap = null, goBtn = null, goMcBtn = null, dropEl = null,
+      fileEl = null, entryBtn = null, entrySaveBtn = null;
+
+  var HTML = '' +
+    '<div class="ms-modal-box">' +
+      '<div class="ms-hd">' +
+        '<div class="ms-hd-t">' +
+          '<h2 data-i18n="title"></h2>' +
+          '<p data-i18n="sub"></p>' +
+        '</div>' +
+        '<button class="ms-x" id="ms-x" type="button">\u2715</button>' +
+      '</div>' +
+      '<div class="ms-bd">' +
+        '<div class="ms-drop" id="ms-drop">' +
+          '<input type="file" id="ms-file" accept=".jar,.zip" multiple hidden>' +
+          '<div class="ms-drop-ico">\u2B06</div>' +
+          '<div class="ms-drop-t" data-i18n="dropT"></div>' +
+          '<div class="ms-drop-s" data-i18n="dropS"></div>' +
+        '</div>' +
+        '<div class="ms-status" id="ms-status" hidden></div>' +
+        '<div class="ms-listwrap" id="ms-listwrap" hidden>' +
+          '<div class="ms-bar">' +
+            '<input type="text" class="ms-search" id="ms-search" data-i18n-ph="search">' +
+            '<button class="ms-mini" id="ms-all" type="button" data-i18n="all"></button>' +
+            '<button class="ms-mini" id="ms-none" type="button" data-i18n="none"></button>' +
+            '<span class="ms-cnt" id="ms-cnt">0 / 0</span>' +
+          '</div>' +
+          '<div class="ms-list" id="ms-list"></div>' +
+        '</div>' +
+        '<div class="ms-row">' +
+          '<span class="ms-lab" data-i18n="labUnk"></span>' +
+          '<div class="ms-seg" data-g="unk">' +
+            '<button type="button" data-v="nearest" class="on" data-i18n="unkNearest"></button>' +
+            '<button type="button" data-v="skip" data-i18n="unkSkip"></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ms-note" data-i18n="mcWarn"></div>' +
+        '<details class="ms-help">' +
+          '<summary data-i18n="helpTitle"></summary>' +
+          '<div class="ms-help-body" data-i18n-html="helpBody"></div>' +
+        '</details>' +
+      '</div>' +
+      '<div class="ms-ft">' +
+        '<span class="ms-hint" data-i18n="importHint"></span>' +
+        '<button class="ms-go ms-go-mc" id="ms-go-mc" type="button" data-i18n="importMc" disabled></button>' +
+        '<button class="ms-go" id="ms-go" type="button" data-i18n="importBtn" disabled></button>' +
+      '</div>' +
+    '</div>';
+
+  function segVal(g) {
+    var box = modal && modal.querySelector('.ms-seg[data-g="' + g + '"]');
+    if (!box) return 'nearest';
+    var on = box.querySelector('button.on');
+    return on ? on.getAttribute('data-v') : 'nearest';
+  }
+
+  function setStatus(msg, kind) {
+    if (!statusEl) return;
+    if (!msg) { statusEl.hidden = true; statusEl.textContent = ''; return; }
+    statusEl.hidden = false;
+    statusEl.textContent = msg;
+    statusEl.className = 'ms-status' + (kind ? ' ' + kind : '');
+  }
+
+  function updateCount() {
+    var sel = 0, ok = 0;
+    for (var i = 0; i < state.list.length; i++) {
+      if (state.list[i].bad) continue;
+      ok++;
+      if (state.list[i].sel) sel++;
+    }
+    if (cntEl) cntEl.textContent = sel + ' / ' + ok;
+    if (goBtn) goBtn.disabled = state.running || sel === 0;
+    if (goMcBtn) goMcBtn.disabled = state.running || sel === 0;
+  }
+
+  function render() {
+    if (!listEl) return;
+    var kw = (searchEl && searchEl.value ? searchEl.value : '').trim().toLowerCase();
+    var html = '';
+    for (var i = 0; i < state.list.length; i++) {
+      var it = state.list[i];
+      if (kw && it.id.toLowerCase().indexOf(kw) < 0) continue;
+      var cls = 'ms-item' + (it.bad ? ' bad' : '');
+      var size = it.bad ? '\u2014' : (it.w + '\u00D7' + it.h + '\u00D7' + it.l);
+      var cnt = it.bad ? (it.err || T('badItem')) : t('blkCount', it.n);
+      html += '<label class="' + cls + '" data-i="' + i + '">' +
+        '<input type="checkbox" data-i="' + i + '"' +
+        (it.sel ? ' checked' : '') + (it.bad ? ' disabled' : '') + '>' +
+        '<span class="ms-name">' + esc(it.id) + '</span>' +
+        '<span class="ms-size">' + esc(size) + '</span>' +
+        '<span class="ms-blk">' + esc(cnt) + '</span>' +
+        '</label>';
+    }
+    if (!html) html = '<div class="ms-item" style="cursor:default;color:#66748a">' + esc(T('emptyList')) + '</div>';
+    listEl.innerHTML = html;
+    updateCount();
+  }
+
+  function structId(path) {
+    var s = String(path).replace(/\\/g, '/');
+    var i = s.toLowerCase().lastIndexOf('/structures/');
+    if (i >= 0) s = s.slice(i + '/structures/'.length);
+    else {
+      i = s.toLowerCase().lastIndexOf('/structure/');
+      if (i >= 0) s = s.slice(i + '/structure/'.length);
+    }
+    s = s.replace(/\.nbt$/i, '');
+    return s || path;
+  }
+
+  function safeName(id) {
+    var s = String(id).replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
+    return s.slice(0, 90) || 'structure';
+  }
+
+  /* ---------------- 读 jar ---------------- */
+  function asArray(fileList) {
+    var out = [];
+    if (!fileList) return out;
+    for (var i = 0; i < fileList.length; i++) out.push(fileList[i]);
+    return out;
+  }
+
+  function uniqId(base) {
+    var id = base, n = 2;
+    for (;;) {
+      var hit = false;
+      for (var i = 0; i < state.list.length; i++) {
+        if (state.list[i].id === id) { hit = true; break; }
+      }
+      if (!hit) return id;
+      id = base + ' #' + (n++);
+    }
+  }
+
+  async function loadFiles(fileList) {
+    var files = asArray(fileList);
+    if (!files.length) return;
+    if (state.running) return;
+
+    state.running = true;
+    if (goBtn) goBtn.disabled = true;
+    if (goMcBtn) goMcBtn.disabled = true;
+
+    try {
+      if (state.mode === 'save') {
+        await loadSave(files);
+      } else {
+        await loadMods(files);
+      }
+    } catch (err) {
+      setStatus(t('jarErr', err && err.message ? err.message : err), 'err');
+    } finally {
+      state.running = false;
+      updateCount();
+    }
+  }
+
+  async function loadMods(files) {
+    var added = 0, badMods = 0;
+
+    for (var fi = 0; fi < files.length; fi++) {
+      var file = files[fi];
+      setStatus(files.length > 1
+        ? t('reading', file.name + ' (' + (fi + 1) + '/' + files.length + ')')
+        : t('reading', file.name));
+      await tick();
+
+      var buf, entries;
+      try {
+        buf = await file.arrayBuffer();
+        entries = await zipList(buf);
+      } catch (e) {
+        badMods++;
+        continue;
+      }
+
+      var structs = entries.filter(function (e) {
+        if (!e.name || e.name.slice(-1) === '/') return false;
+        return /^(?:data\/[^\/]+\/)?structures?\/.+\.nbt$/i.test(e.name);
+      });
+
+      if (!structs.length) { badMods++; continue; }
+
+      setStatus(t('found', structs.length));
+      await tick();
+
+      for (var i = 0; i < structs.length; i++) {
+        var e = structs[i];
+        var item = {
+          id: uniqId(structId(e.name)), path: e.name, src: file.name,
+          sel: true, bad: false, w: 0, h: 0, l: 0, n: 0, nbt: null, sc: null, err: ''
+        };
+        try {
+          var raw = await zipRead(buf, e);
+          var plain = await maybeGunzip(raw);
+          var nbt = nbtParse(plain);
+          if (!nbt) throw new Error('empty NBT');
+          var sz = int3(nbt.size);
+          if (sz && sz.length >= 3) { item.w = sz[0] | 0; item.h = sz[1] | 0; item.l = sz[2] | 0; }
+          else if (nbt.Width !== undefined) { item.w = nbt.Width | 0; item.h = nbt.Height | 0; item.l = nbt.Length | 0; }
+          if (nbt.blocks && nbt.blocks.value) item.n = nbt.blocks.value.length;
+          else if (nbt.Blocks) item.n = (nbt.Blocks.length | 0);
+          item.nbt = nbt;
+        } catch (err) {
+          item.bad = true; item.sel = false;
+          item.err = err && err.message ? err.message : String(err);
+        }
+        state.list.push(item);
+        added++;
+        if (i % 6 === 0) { setStatus(t('parsing', i + 1, structs.length)); await tick(); }
+      }
+    }
+
+    var ok = 0, bad = 0;
+    for (var k = 0; k < state.list.length; k++) { if (state.list[k].bad) bad++; else ok++; }
+
+    var msg = bad ? t('readDoneBad', ok, bad) : t('readDone', ok);
+    if (files.length > 1 && added) msg += ' · ' + t('multiMod', files.length - badMods);
+    setStatus(msg, bad || badMods ? 'err' : 'ok');
+
+    if (searchEl) searchEl.value = '';
+    if (listWrap) listWrap.hidden = false;
+    render();
+  }
+
+  /* ================= Minecraft 存档（Anvil / .mca） ================= */
+
+  /* 从两个 32 位半段里取 off 开始、len 位宽的一段 */
+  function getBits(hi, lo, off, len) {
+    var mask = len >= 32 ? -1 : ((1 << len) - 1);
+    if (off < 32) {
+      var v = lo >>> off;
+      if (off + len > 32) v |= (hi << (32 - off));
+      return (v & mask) >>> 0;
+    }
+    return (hi >>> (off - 32)) & mask;
+  }
+
+  /* 1024 个区块扇区表，只挑存在且压缩类型认识的 */
+  function mcaChunks(buf) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf);
+    var out = [];
+    if (u8.length < 8192) return out;
+    for (var i = 0; i < 1024; i++) {
+      var h = dv.getUint32(i * 4);
+      var cnt = h & 0xff;
+      if (!cnt) continue;
+      var off = (h >>> 8) * 4096;
+      if (off + 5 > u8.length) continue;
+      var len = dv.getUint32(off);
+      if (!len || off + 4 + len > u8.length) continue;
+      out.push({
+        lx: i % 32, lz: (i / 32) | 0,
+        comp: u8[off + 4],
+        data: u8.subarray(off + 5, off + 4 + len)
+      });
+    }
+    return out;
+  }
+
+  async function inflateChunk(c) {
+    var d = c.data;
+    if (c.comp === 3) return d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
+    var fmt = c.comp === 1 ? 'gzip' : (c.comp === 2 ? 'deflate' : null);
+    if (!fmt) return null;
+    if (typeof DecompressionStream === 'undefined') throw new Error(T('noDeflate'));
+    var ds = new DecompressionStream(fmt);
+    return await new Response(new Blob([d]).stream().pipeThrough(ds)).arrayBuffer();
+  }
+
+  /* chunk NBT -> [{y, names[], states:Uint32Array(4096)}] */
+  function chunkSections(nbt) {
+    var root = nbt;
+    if (!root.sections && nbt.Level && nbt.Level.sections) root = nbt.Level;
+    var secs = root.sections || root.Sections;
+    if (!secs) return [];
+    var list = secs.value || secs;
+    if (!list || !list.length) return [];
+
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var sec = list[i];
+      if (!sec) continue;
+      var bs = sec.block_states;
+      var pal = bs ? bs.palette : sec.Palette;
+      var data = bs ? bs.data : sec.BlockStates;
+      if (!pal || !data) continue;
+      var palList = pal.value || pal;
+      if (!palList || !palList.length) continue;
+
+      var names = [], onlyAir = true;
+      for (var k = 0; k < palList.length; k++) {
+        var nm = blockIdOf(palList[k]);
+        names.push(nm);
+        if (!isAirLike(nm)) onlyAir = false;
+      }
+      if (onlyAir) continue;
+
+      var bits = Math.max(4, Math.ceil(Math.log2(names.length || 1)));
+      var perLong = Math.floor(64 / bits);
+      var states = new Uint32Array(4096);
+      var packed = !!data.__longs;
+      var n = packed ? data.__longs : (data.length | 0);
+      var flat = perLong * n >= 4096;   /* 1.16+ 每个 long 不跨界 */
+
+      for (var p = 0; p < 4096; p++) {
+        var v = 0;
+        if (packed) {
+          if (flat) {
+            var li = (p / perLong) | 0, o = (p % perLong) * bits;
+            v = getBits(data.hi[li], data.lo[li], o, bits);
+          } else {
+            var bp = p * bits, li2 = bp >>> 6, o2 = bp & 63;
+            v = getBits(data.hi[li2], data.lo[li2], o2, bits);
+            if (o2 + bits > 32 && li2 + 1 < n) {
+              var rest = o2 + bits - 32;
+              v |= (getBits(data.hi[li2 + 1], data.lo[li2 + 1], 0, rest) << (32 - o2));
+            }
+          }
+        } else {
+          if (flat) {
+            var li3 = (p / perLong) | 0, o3 = (p % perLong) * bits;
+            v = Math.floor(data[li3] / Math.pow(2, o3)) & ((1 << bits) - 1);
+          } else {
+            var bp2 = p * bits, li4 = bp2 >>> 6, o4 = bp2 & 63;
+            v = Math.floor(data[li4] / Math.pow(2, o4)) & ((1 << bits) - 1);
+          }
+        }
+        if (v >= names.length) v = 0;
+        states[p] = v;
+      }
+      out.push({ y: sec.Y | 0, names: names, states: states });
+    }
+    return out;
+  }
+
+  /* 存档 fake 的 Bloxd 版：把 MC 名简化成 py 里认识的，再交给颜色近似 */
+  function remapFake(fake) {
+    var palette = { 'minecraft:air': 0 }, names = ['minecraft:air'];
+    var map = new Int32Array(fake._names.length);
+    for (var i = 0; i < fake._names.length; i++) {
+      var nm = normalizeId(fake._names[i]);
+      if (isAirLike(nm)) { map[i] = 0; continue; }
+      var v = palette[nm];
+      if (v === undefined) { v = names.length; palette[nm] = v; names.push(nm); }
+      map[i] = v;
+    }
+    var out = new Uint32Array(fake.blocks.length);
+    for (var j = 0; j < fake.blocks.length; j++) {
+      var b = fake.blocks[j];
+      if (b) out[j] = map[b];
+    }
+    return { width: fake.width, height: fake.height, length: fake.length, blocks: out, palette: palette, _names: names };
+  }
+
+  var SAVE_MAX = 30000000;   /* 存档上限：3000 万格，超了按中心裁 */
+
+  async function loadSave(files) {
+    /* 1. 把所有 .mca 收集起来：直接给的，或 zip 里的 region/*.mca */
+    var blobs = [];
+    for (var fi = 0; fi < files.length; fi++) {
+      var f = files[fi];
+      setStatus(t('reading', f.name));
+      await tick();
+      if (/\.mca$/i.test(f.name)) {
+        blobs.push({ name: f.name, buf: await f.arrayBuffer() });
+        continue;
+      }
+      var z;
+      try { z = await f.arrayBuffer(); } catch (e) { continue; }
+      var entries;
+      try { entries = await zipList(z); } catch (e) { continue; }
+      for (var ei = 0; ei < entries.length; ei++) {
+        if (!/\.mca$/i.test(entries[ei].name)) continue;
+        blobs.push({ name: entries[ei].name, buf: await zipRead(z, entries[ei]) });
+      }
+    }
+    if (!blobs.length) { setStatus(T('noRegion'), 'err'); return; }
+
+    /* 2. 逐区块解压 + 解析 */
+    var chunks = [];
+    var seen = 0, totalRaw = 0;
+    for (var bi = 0; bi < blobs.length; bi++) totalRaw += mcaChunks(blobs[bi].buf).length;
+
+    for (var b2 = 0; b2 < blobs.length; b2++) {
+      var bb = blobs[b2];
+      var mm = /r\.(-?\d+)\.(-?\d+)\.mca$/i.exec(bb.name);
+      var rx = mm ? parseInt(mm[1], 10) : 0;
+      var rz = mm ? parseInt(mm[2], 10) : 0;
+      var raws = mcaChunks(bb.buf);
+
+      for (var ci = 0; ci < raws.length; ci++) {
+        seen++;
+        setStatus(t('saving', seen, totalRaw));
+        if (ci % 16 === 0) await tick();
+
+        var plain;
+        try { plain = await inflateChunk(raws[ci]); } catch (e) { continue; }
+        if (!plain) continue;
+
+        var nbt;
+        try { nbt = nbtParse(plain); } catch (e) { continue; }
+        if (!nbt) continue;
+
+        var cx, cz;
+        if (nbt.xPos !== undefined) cx = nbt.xPos | 0;
+        else if (nbt.Level && nbt.Level.xPos !== undefined) cx = nbt.Level.xPos | 0;
+        else cx = rx * 32 + raws[ci].lx;
+        if (nbt.zPos !== undefined) cz = nbt.zPos | 0;
+        else if (nbt.Level && nbt.Level.zPos !== undefined) cz = nbt.Level.zPos | 0;
+        else cz = rz * 32 + raws[ci].lz;
+
+        var secs = chunkSections(nbt);
+        if (secs.length) chunks.push({ cx: cx, cz: cz, secs: secs });
+      }
+    }
+
+    if (!chunks.length) { setStatus(T('saveEmpty'), 'err'); return; }
+
+    /* 3. 包围盒 */
+    var minCX = 1e9, maxCX = -1e9, minCZ = 1e9, maxCZ = -1e9, minSY = 1e9, maxSY = -1e9;
+    for (var a = 0; a < chunks.length; a++) {
+      var ch0 = chunks[a];
+      if (ch0.cx < minCX) minCX = ch0.cx;
+      if (ch0.cx > maxCX) maxCX = ch0.cx;
+      if (ch0.cz < minCZ) minCZ = ch0.cz;
+      if (ch0.cz > maxCZ) maxCZ = ch0.cz;
+      for (var s0 = 0; s0 < ch0.secs.length; s0++) {
+        var sy = ch0.secs[s0].y;
+        if (sy < minSY) minSY = sy;
+        if (sy > maxSY) maxSY = sy;
+      }
+    }
+
+    var cxN = maxCX - minCX + 1;
+    var czN = maxCZ - minCZ + 1;
+    var syN = maxSY - minSY + 1;
+    var W = cxN * 16, H = syN * 16, L = czN * 16;
+    var clipped = false;
+
+    while (W * H * L > SAVE_MAX && (cxN > 1 || czN > 1)) {
+      clipped = true;
+      if (cxN >= czN) cxN--; else czN--;
+      W = cxN * 16; L = czN * 16;
+    }
+    if (clipped) {
+      minCX = Math.floor((minCX + maxCX) / 2) - Math.floor((cxN - 1) / 2);
+      minCZ = Math.floor((minCZ + maxCZ) / 2) - Math.floor((czN - 1) / 2);
+      maxCX = minCX + cxN - 1;
+      maxCZ = minCZ + czN - 1;
+    }
+
+    /* 4. 灌进 fake，布局跟 structureToFakeSchem 一致：
+          index = (y*L + (L-1-z))*W + x */
+    var palette = { 'minecraft:air': 0 }, names = ['minecraft:air'];
+    var idx = allocBlocks(W * H * L, W, H, L);
+    var placed = 0;
+
+    for (var c2 = 0; c2 < chunks.length; c2++) {
+      var ch = chunks[c2];
+      if (ch.cx < minCX || ch.cx > maxCX || ch.cz < minCZ || ch.cz > maxCZ) continue;
+      var ox = (ch.cx - minCX) * 16;
+      var oz = (ch.cz - minCZ) * 16;
+
+      for (var si = 0; si < ch.secs.length; si++) {
+        var sec = ch.secs[si];
+        if (sec.y < minSY || sec.y > maxSY) continue;
+        var oy = (sec.y - minSY) * 16;
+
+        /* 先把这一 section 的 palette 映射到全局 palette */
+        var map = new Int32Array(sec.names.length);
+        for (var q = 0; q < sec.names.length; q++) {
+          var nm2 = sec.names[q];
+          if (isAirLike(nm2)) { map[q] = 0; continue; }
+          var gv = palette[nm2];
+          if (gv === undefined) { gv = names.length; palette[nm2] = gv; names.push(nm2); }
+          map[q] = gv;
+        }
+
+        for (var p2 = 0; p2 < 4096; p2++) {
+          var st = sec.states[p2];
+          if (!st) continue;
+          var gid = map[st];
+          if (!gid) continue;
+          var bx = p2 & 15, bz = (p2 >> 4) & 15, by = (p2 >> 8) & 15;
+          idx[((oy + by) * L + (L - 1 - (oz + bz))) * W + (ox + bx)] = gid;
+          placed++;
+        }
+      }
+      if (c2 % 64 === 0) await tick();
+    }
+
+    var fake = { width: W, height: H, length: L, blocks: idx, palette: palette, _names: names };
+
+    var baseName = (files[0].name || 'world').replace(/\.(zip|mca)$/i, '');
+    var item = {
+      id: uniqId(baseName),
+      path: 'world', src: '',
+      sel: true, bad: false,
+      w: W, h: H, l: L, n: placed,
+      nbt: null, sc: null, fake: fake, err: ''
+    };
+    state.list.push(item);
+
+    var msg = t('saveDone', chunks.length, W + 'x' + H + 'x' + L);
+    if (clipped) msg += ' · ' + t('clipped', W + 'x' + H + 'x' + L);
+    setStatus(msg, 'ok');
+
+    if (searchEl) searchEl.value = '';
+    if (listWrap) listWrap.hidden = false;
+    render();
+  }
+
+  /* ---------------- 导入到转换器 ---------------- */
+  async function doImport(mode) {
+    if (state.running) return;
+    var isMc = mode === 'mc';
+    var type = isMc ? 'schem' : 'bloxdschem';
+
+    var picked = [];
+    for (var i = 0; i < state.list.length; i++) {
+      if (state.list[i].sel && !state.list[i].bad) picked.push(state.list[i]);
+    }
+    if (!picked.length) { toast(T('needPick'), true); return; }
+
+    var BR = window.__convBridge;
+    var app = BR && BR._app;
+    if (!app || typeof app.handleFile !== 'function') { toast(T('coreNotReady'), true); return; }
+
+    var conv = window.converter;
+    var handler = conv && conv.schematicHandlers && conv.schematicHandlers[type];
+    if (!handler || typeof handler.writeBuffer !== 'function') { toast(T('coreNotReady'), true); return; }
+
+    var S = window.Schematic;
+    if (!S) { toast(T('coreNotReady'), true); return; }
+
+    var oldOpts = BR.opts ? Object.assign({}, BR.opts) : null;
+    if (!isMc && typeof BR.setOpts === 'function') {
+      try { BR.setOpts({ thin: 'block', stairs: 'block', unknown: segVal('unk') }); } catch (e) {}
+    }
+
+    var finish = function () {
+      if (!isMc && typeof BR.setOpts === 'function' && oldOpts) {
+        try { BR.setOpts(oldOpts); } catch (e) {}
+      }
+      state.running = false;
+      updateCount();
+    };
+
+    state.running = true;
+    if (goBtn) goBtn.disabled = true;
+    if (goMcBtn) goMcBtn.disabled = true;
+
+    try {
+      var bytes, name, many = false;
+
+      if (picked.length === 1) {
+        setStatus(t('convOne', picked[0].id));
+        await tick();
+        var sc = await itemToSchematic(picked[0], isMc);
+        bytes = handler.writeBuffer(await sc.toType(type));
+        name = safeName(picked[0].id) + '.' + type;
+      } else {
+        var mergedName = safeName(picked[0].id) + '_merged_' + picked.length;
+        setStatus(t('mergingN', picked.length));
+        await tick();
+
+        if (isMc) {
+          /* MC 版：拼 fake，方块名原样保留，一个都不换 */
+          var fakes = [];
+          for (var m = 0; m < picked.length; m++) {
+            setStatus(t('convMulti', m + 1, picked.length, picked[m].id));
+            await tick();
+            await itemToSchematic(picked[m], true);
+            fakes.push(picked[m].fakeMc);
+          }
+          var mf = mergeFakes(fakes, 8);
+          var scm = await S.fromSchem(mf, mergedName);
+          bytes = handler.writeBuffer(await scm.toType('schem'));
+        } else {
+          var parts = [];
+          for (var m2 = 0; m2 < picked.length; m2++) {
+            setStatus(t('convMulti', m2 + 1, picked.length, picked[m2].id));
+            await tick();
+            var sc2 = await itemToSchematic(picked[m2], false);
+            parts.push(await sc2.toType('bloxdschem'));
+          }
+          var mb = await mergeToBloxd(parts, 8, mergedName);
+          bytes = handler.writeBuffer(mb);
+        }
+        name = mergedName + '.' + type;
+        many = true;
+      }
+
+      setStatus(t('importing', name));
+      await tick();
+
+      /* 关键：告诉主转换器「这是同类型导入」。不设的话 handleFile 会把
+         exportFileTypes 重置成 NZe，并且因为 bloxdschem === currSchemType
+         把导出按钮整个过滤掉，看起来就像没导进来 */
+      app.__bxFromPixels = true;
+      app.exportFileTypes = [type];
+
+      var f = new File([bytes], name, { type: 'application/octet-stream' });
+      var r = app.handleFile(f);
+
+      var after = function () {
+        try {
+          app.exportFileTypes = [type];
+          if (app.UI) {
+            if (app.UI.addExportUI) app.UI.addExportUI();
+            if (app.UI.addPreviewButton) app.UI.addPreviewButton();
+          }
+        } catch (e) {}
+        finish();
+        closeModal();
+        toast(many ? t('importedMany', picked.length) : t('importedOne', name));
+      };
+
+      if (r && typeof r.then === 'function') {
+        r.then(after, function (e) {
+          finish();
+          var em = (e && e.message) || e;
+          setStatus(t('importFail', em), 'err');
+          toast(t('importFail', em), true);
+        });
+        return;
+      }
+      after();
+    } catch (err) {
+      finish();
+      var msg = err && err.message ? err.message : err;
+      setStatus(t('importFail', msg), 'err');
+      toast(t('importFail', msg), true);
+    }
+  }
+
+  /* ---------------- 弹窗 ---------------- */
+  function openModal(mode) {
+    if (!modal) return;
+    state.mode = mode === 'save' ? 'save' : 'mod';
+    applyMode();
+    modal.classList.add('on');
+  }
+
+  function applyMode() {
+    if (!modal) return;
+    var save = state.mode === 'save';
+    var h2 = modal.querySelector('.ms-hd h2');
+    var sp = modal.querySelector('.ms-hd p');
+    var dt = modal.querySelector('.ms-drop-t');
+    var ds = modal.querySelector('.ms-drop-s');
+    if (h2) h2.setAttribute('data-i18n', save ? 'titleSave' : 'title');
+    if (sp) sp.setAttribute('data-i18n', save ? 'subSave' : 'sub');
+    if (dt) dt.setAttribute('data-i18n', save ? 'dropTSave' : 'dropT');
+    if (ds) ds.setAttribute('data-i18n', save ? 'dropSSave' : 'dropS');
+    if (fileEl) fileEl.setAttribute('accept', save ? '.zip,.mca' : '.jar,.zip');
+    applyLang();
+  }
+  function closeModal() {
+    if (!modal) return;
+    modal.classList.remove('on');
+  }
+
+  function mountModal() {
+    if (document.getElementById('ms-modal')) { modal = document.getElementById('ms-modal'); return; }
+
+    var d = document.createElement('div');
+    d.className = 'ms-modal';
+    d.id = 'ms-modal';
+    d.innerHTML = HTML;
+    document.body.appendChild(d);
+    modal = d;
+
+    listEl = d.querySelector('#ms-list');
+    statusEl = d.querySelector('#ms-status');
+    searchEl = d.querySelector('#ms-search');
+    cntEl = d.querySelector('#ms-cnt');
+    listWrap = d.querySelector('#ms-listwrap');
+    goBtn = d.querySelector('#ms-go');
+    goMcBtn = d.querySelector('#ms-go-mc');
+    dropEl = d.querySelector('#ms-drop');
+    fileEl = d.querySelector('#ms-file');
+
+    /* 点遮罩关闭 */
+    d.addEventListener('click', function (e) {
+      if (e.target === d) closeModal();
+    });
+    d.querySelector('#ms-x').addEventListener('click', closeModal);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal && modal.classList.contains('on')) closeModal();
+    });
+
+    /* 选文件 */
+    dropEl.addEventListener('click', function (e) {
+      if (e.target === fileEl) return;
+      fileEl.click();
+    });
+    fileEl.addEventListener('change', function () {
+      if (fileEl.files && fileEl.files.length) loadFiles(fileEl.files);
+      fileEl.value = '';
+    });
+
+    /* 拖放 */
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      dropEl.addEventListener(ev, function (e) {
+        e.preventDefault(); e.stopPropagation();
+        dropEl.classList.add('over');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      dropEl.addEventListener(ev, function (e) {
+        e.preventDefault(); e.stopPropagation();
+        dropEl.classList.remove('over');
+      });
+    });
+    dropEl.addEventListener('drop', function (e) {
+      var fl = e.dataTransfer && e.dataTransfer.files;
+      if (fl && fl.length) loadFiles(fl);
+    });
+    /* 防止拖到页面别处被浏览器打开 */
+    ['dragover', 'drop'].forEach(function (ev) {
+      window.addEventListener(ev, function (e) {
+        if (e.target && dropEl.contains(e.target)) return;
+        if (modal && modal.contains(e.target)) { e.preventDefault(); return; }
+      });
+    });
+
+    /* 勾选 */
+    listEl.addEventListener('change', function (e) {
+      var cb = e.target;
+      if (!cb || cb.type !== 'checkbox') return;
+      var i = parseInt(cb.getAttribute('data-i'), 10);
+      if (isNaN(i) || !state.list[i]) return;
+      state.list[i].sel = cb.checked;
+      updateCount();
+    });
+
+    searchEl.addEventListener('input', render);
+
+    d.querySelector('#ms-all').addEventListener('click', function () {
+      for (var i = 0; i < state.list.length; i++) if (!state.list[i].bad) state.list[i].sel = true;
+      render();
+    });
+    d.querySelector('#ms-none').addEventListener('click', function () {
+      for (var i = 0; i < state.list.length; i++) state.list[i].sel = false;
+      render();
+    });
+
+    /* 分段按钮 */
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b || !b.parentNode || !b.parentNode.classList.contains('ms-seg')) return;
+      var sibs = b.parentNode.querySelectorAll('button');
+      for (var i = 0; i < sibs.length; i++) sibs[i].classList.remove('on');
+      b.classList.add('on');
+    });
+
+    goBtn.addEventListener('click', function () { doImport('bloxd'); });
+    goMcBtn.addEventListener('click', function () { doImport('mc'); });
+
+    applyLang();
+    updateCount();
+  }
+
+  /* ---------------- 入口按钮 ---------------- */
+  function ensureEntry() {
+    var exist = document.querySelector('.ms-mod-main');
+    var existSave = document.querySelector('.ms-save-main');
+    if (exist && existSave) { entryBtn = exist; entrySaveBtn = existSave; return; }
+
+    var img = document.querySelector('.bx-img-main');
+    var up = document.querySelector('.upload-button');
+    var anchor = img || up;
+    if (!anchor || !anchor.parentNode) return;
+
+    var b = exist;
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ms-mod-main';
+      b.textContent = T('entry');
+      b.title = T('entryTip');
+      b.addEventListener('click', function () { mountModal(); openModal('mod'); });
+      anchor.insertAdjacentElement('afterend', b);
+    }
+    entryBtn = b;
+
+    if (!existSave) {
+      var b2 = document.createElement('button');
+      b2.type = 'button';
+      b2.className = 'ms-mod-main ms-save-main';
+      b2.textContent = T('entrySave');
+      b2.title = T('entrySaveTip');
+      b2.addEventListener('click', function () { mountModal(); openModal('save'); });
+      b.insertAdjacentElement('afterend', b2);
+      entrySaveBtn = b2;
+    } else {
+      entrySaveBtn = existSave;
+    }
+  }
+
+  function boot() {
+    try { mountModal(); } catch (e) {}
+    try { ensureEntry(); } catch (e) {}
+    try { applyLang(); } catch (e) {}
+    /* 页面主语言按钮切换后同步过来 */
+    setInterval(function () {
+      var v = (window.__bloxdLang === 'zh') ? 'zh' : 'en';
+      if (v !== LANG) {
+        LANG = v;
+        try { applyLang(); } catch (e) {}
+      }
+    }, 350);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+  /* 主流程 UI 可能晚于本脚本创建，MutationObserver 兜底 */
+  try {
+    var mo = new MutationObserver(function () { try { ensureEntry(); } catch (e) {} });
+    mo.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function () { mo.disconnect(); }, 30000);
+  } catch (e) {}
+
+})();
+
 </script>
 </body>
 </html>

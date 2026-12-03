@@ -5923,6 +5923,25 @@ three/build/three.module.js:
     var LINK_BLOXD="https://bloxd.io/play/bedwars_4v4v4v4?lobby=hypixel%E8%B5%B7%E5%BA%8A%E5%9C%B0%E5%9B%BEv2.0";
     var LINK_CF="https://www.curseforge.com/members/china_pro_fox/projects";
     var LINK_GUY="https://china-pro-fox.github.io/guy";
+    /* 广告文案跟随站点语言（__bloxdLang：zh / en） */
+    function adLang(){ try{ return window.__bloxdLang==="en"?"en":"zh"; }catch(e){ return "zh"; } }
+    function pick(v){
+      if(typeof v==="string"){ return v; }
+      if(!v||!v.length){ return ""; }
+      return v[adLang()==="en"?1:0]||v[0]||"";
+    }
+    function applyAdLang(){
+      var ads=document.querySelectorAll(".bx-ad");
+      for(var i=0;i<ads.length;i++){
+        var t=ads[i].__adTxt; if(!t){ continue; }
+        var b=ads[i].querySelector(".bx-ad-tx b");
+        var s2=ads[i].querySelector(".bx-ad-tx i");
+        var g=ads[i].querySelector(".bx-ad-go");
+        if(b){ b.textContent=pick(t.title); }
+        if(s2){ s2.textContent=pick(t.sub); }
+        if(g){ g.textContent=pick(t.cta); }
+      }
+    }
     function makeAd(cls,href,ico,title,sub,cta){
       var a=document.createElement("a");
       a.className="bx-ad "+cls;
@@ -5931,19 +5950,27 @@ three/build/three.module.js:
       a.rel="noopener noreferrer";
       var ic=document.createElement("span");ic.className="bx-ad-ico";ic.innerHTML=ico;
       var tx=document.createElement("span");tx.className="bx-ad-tx";
-      var b=document.createElement("b");b.textContent=title;
-      var i2=document.createElement("i");i2.textContent=sub;
+      var b=document.createElement("b");b.textContent=pick(title);
+      var i2=document.createElement("i");i2.textContent=pick(sub);
       tx.appendChild(b);tx.appendChild(i2);
-      var go=document.createElement("span");go.className="bx-ad-go";go.textContent=cta;
+      var go=document.createElement("span");go.className="bx-ad-go";go.textContent=pick(cta);
       a.appendChild(ic);a.appendChild(tx);a.appendChild(go);
+      a.__adTxt={title:title,sub:sub,cta:cta};
       return a;
     }
     var IC_BED='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6"/><path d="M3 18h18M3 20v-2M21 20v-2"/><path d="M7 10V7h5v3"/></svg>';
     var IC_CUBE='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>';
-    var adServer=makeAd("bx-ad-bloxd",LINK_BLOXD,IC_BED,"Hypixel Bedwars v2","我的 Bloxd 4v4v4v4 起床战争服务器","进入 →");
-    var adMods=makeAd("bx-ad-cf",LINK_CF,IC_CUBE,"china_pro_fox","我的 Minecraft 模组 · CurseForge","看看 →");
+    var adServer=makeAd("bx-ad-bloxd",LINK_BLOXD,IC_BED,"Hypixel Bedwars v2",
+      ["我的 Bloxd 4v4v4v4 起床战争服务器","My Bloxd 4v4v4v4 Bedwars server"],
+      ["进入 →","Enter →"]);
+    var adMods=makeAd("bx-ad-cf",LINK_CF,IC_CUBE,"china_pro_fox",
+      ["我的 Minecraft 模组 · CurseForge","My Minecraft mods · CurseForge"],
+      ["看看 →","View →"]);
     var IC_GAME='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="19" height="9.5" rx="4.5"/><path d="M7 11v3.4M5.3 12.7h3.4"/><circle cx="16" cy="11.9" r=".95"/><circle cx="18.1" cy="13.9" r=".95"/></svg>';
-    var adGuy=makeAd("bx-ad-guy",LINK_GUY,IC_GAME,"Character Battle","My character battle game on GitHub Pages","Play →");
+    var adGuy=makeAd("bx-ad-guy",LINK_GUY,IC_GAME,
+      ["角色对战","Guy vs Dude"],
+      ["我的角色对战游戏 · GitHub Pages","My character battle game on GitHub Pages"],
+      ["开玩 →","Play →"]);
 
     var box=document.createElement("div");
     box.className="bx-ads";
@@ -5953,7 +5980,9 @@ three/build/three.module.js:
     box.appendChild(adGuy);
     var FOX_ID="CHINA_FOX_PRO_SMALL";
     var IC_FOX='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.6 19.4a6.6 6.6 0 0 1 12.8 0"/><path d="M18 8.6v5.8M15.1 11.5h5.8"/></svg>';
-    var adFriend=makeAd("bx-ad-friend",null,IC_FOX,FOX_ID,"Bloxd 账号 · 可以加好友","复制 ID");
+    var adFriend=makeAd("bx-ad-friend",null,IC_FOX,FOX_ID,
+      ["Bloxd 账号 · 可以加好友","Bloxd account · add me"],
+      ["复制 ID","Copy ID"]);
     adFriend.removeAttribute("href");
     adFriend.removeAttribute("target");
     adFriend.removeAttribute("rel");
@@ -5961,15 +5990,15 @@ three/build/three.module.js:
     adFriend.setAttribute("tabindex","0");
     var adGo=adFriend.querySelector(".bx-ad-go");
     var goTxt=adGo.textContent;
-    var doneTxt="已复制";
+    var doneTxt=function(){ return adLang()==="en"?"Copied":"已复制"; };
     function copyFox(){
       var ok=false;
       function done(){
         if(ok){return;}
         ok=true;
-        adGo.textContent=doneTxt;
+        adGo.textContent=doneTxt();
         adFriend.classList.add("is-done");
-        setTimeout(function(){adGo.textContent=goTxt;adFriend.classList.remove("is-done");},1500);
+        setTimeout(function(){adGo.textContent=pick(adFriend.__adTxt.cta);adFriend.classList.remove("is-done");},1500);
       }
       function fallback(){
         var ta=document.createElement("textarea");
@@ -5989,6 +6018,14 @@ three/build/three.module.js:
       if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();copyFox();}
     });
     box.appendChild(adFriend);
+
+    /* 语言可能在本脚本之后才被设置，轮询跟进 */
+    applyAdLang();
+    var _adLang=adLang();
+    setInterval(function(){
+      var l=adLang();
+      if(l!==_adLang){ _adLang=l; applyAdLang(); }
+    },400);
 
     function place(){
       var t=document.querySelector(".upload-info");
@@ -11156,6 +11193,8 @@ three/build/three.module.js:
     var blobs = [];
     for (var fi = 0; fi < files.length; fi++) {
       var f = files[fi];
+      /* 非存档文件直接跳过 */
+      if (!/\.(mca|zip)$/i.test(f.name)) continue;
       setStatus(t('reading', f.name));
       await tick();
       if (/\.mca$/i.test(f.name)) {
@@ -11168,6 +11207,7 @@ three/build/three.module.js:
       try { entries = await zipList(z); } catch (e) { continue; }
       for (var ei = 0; ei < entries.length; ei++) {
         if (!/\.mca$/i.test(entries[ei].name)) continue;
+        if (/\/(poi|entities|dim-1|dim1)\//i.test(entries[ei].name)) continue;
         blobs.push({ name: entries[ei].name, buf: await zipRead(z, entries[ei]) });
       }
     }
@@ -11312,8 +11352,6 @@ three/build/three.module.js:
     if (state.running) return;
     var isMc = mode === 'mc';
     var type = isMc ? 'schem' : 'bloxdschem';
-    /* 来源是存档才走细切；模组结构保持原来的切分粒度 */
-    var fromSave = state.mode === 'save';
 
     var picked = [];
     for (var i = 0; i < state.list.length; i++) {
@@ -11403,8 +11441,6 @@ three/build/three.module.js:
       var r = app.handleFile(f);
 
       var after = function () {
-        /* 只有存档来源才打标记：导出 bloxdschem 时走细切分支 */
-        try { if (fromSave && app && app.currSchematic) app.currSchematic.__fromSave = true; } catch (e0) {}
         try {
           app.exportFileTypes = [type];
           if (app.UI) {
@@ -11564,42 +11600,6 @@ three/build/three.module.js:
   }
 
   /* ---------------- 入口按钮 ---------------- */
-  /* ---------------- 存档导出：自动细切 ---------------- */
-  /* 主转换器默认「区块总数 < 200 就不切」。单层/薄片建筑因为高度只有 16，
-     ceil(W/32)*1*ceil(L/32) 要边长 452 格才够 200，所以大平面建筑经常
-     只吐出一个文件。存档来源临时把上限压到 64 个区块，导完立刻还原，
-     像素画和模组导入完全不受影响。 */
-  var SAVE_CHUNK_CAP = 64;
-
-  function hookSaveExport() {
-    var wd = globalThis.__convBridge && globalThis.__convBridge.wd;
-    if (!wd || wd.__saveHooked) return false;
-    var orig = wd.exportAs;
-    if (typeof orig !== 'function') return false;
-    wd.__saveHooked = true;
-
-    wd.exportAs = function (t) {
-      var self = this;
-      var sch = self.currSchematic;
-      if (t === 'bloxdschem' && sch && sch.__fromSave) {
-        var oldX = window.__convMaxChunks;
-        window.__convMaxChunks = SAVE_CHUNK_CAP;
-        var restore = function () { window.__convMaxChunks = oldX; };
-        var r;
-        try { r = orig.call(self, t); }
-        catch (e) { restore(); throw e; }
-        if (r && typeof r.then === 'function') {
-          return r.then(function (v) { restore(); return v; },
-                        function (e) { restore(); throw e; });
-        }
-        restore();
-        return r;
-      }
-      return orig.call(self, t);
-    };
-    return true;
-  }
-
   function ensureEntry() {
     var exist = document.querySelector('.ms-mod-main');
     var existSave = document.querySelector('.ms-save-main');
@@ -11640,18 +11640,6 @@ three/build/three.module.js:
     try { mountModal(); } catch (e) {}
     try { ensureEntry(); } catch (e) {}
     try { applyLang(); } catch (e) {}
-    /* 主转换器实例可能晚于本脚本就绪，短轮询挂上存档导出 hook */
-    try {
-      if (!hookSaveExport()) {
-        var ht = 0;
-        var hp = setInterval(function () {
-          ht++;
-          var done = false;
-          try { done = hookSaveExport(); } catch (e) { done = true; }
-          if (done || ht > 60) clearInterval(hp);
-        }, 500);
-      }
-    } catch (e) {}
     /* 页面主语言按钮切换后同步过来 */
     setInterval(function () {
       var v = (window.__bloxdLang === 'zh') ? 'zh' : 'en';

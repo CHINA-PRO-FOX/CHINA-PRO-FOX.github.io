@@ -695,6 +695,10 @@ html[data-ui="new"] .bx-ad-cf:hover{background:linear-gradient(90deg,rgba(255,13
 .bx-img-go:hover{filter:brightness(1.12)}
 .bx-img-go:disabled{opacity:.45;cursor:not-allowed;filter:none}
 .bx-img-go-mc{background:#3f9d63;margin-left:4px}
+.md-panel .bx-img-box{width:min(690px,100%)}
+.md-panel .bx-img-bd{grid-template-columns:minmax(0,1fr) 194px}
+.md-panel .bx-img-cv{background:radial-gradient(circle at 50% 42%,rgba(74,134,255,.1),transparent 64%),#0a0e15;border-radius:6px;max-height:min(52vh,320px);image-rendering:auto}
+.md-panel .bx-img-drop{min-height:190px}
 .bx-img-ghost{font-family:inherit;font-size:8.3px;font-weight:600;color:#c2d3ea;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:5px;padding:5px 8px;cursor:pointer;white-space:nowrap}
 .bx-img-ghost:hover{background:rgba(255,255,255,.15);color:#fff}
 .bx-img-main{font-family:inherit;font-size:8.3px;font-weight:600;color:#dbe4f2;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:5px;padding:5px 8px;cursor:pointer;white-space:nowrap;margin-left:4px}
@@ -1141,6 +1145,14 @@ html[data-ui="new"] .bx-ad-cf:hover{background:linear-gradient(90deg,rgba(255,13
 }
 .ms-search:focus{border-color:rgba(122,170,255,.6)}
 .ms-search::placeholder{color:#66748a}
+.ms-sel{
+  flex:0 0 auto;min-width:108px;appearance:none;-webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,#8fa3bf 50%),linear-gradient(135deg,#8fa3bf 50%,transparent 50%);
+  background-position:calc(100% - 11px) calc(50% + 1px),calc(100% - 7px) calc(50% + 1px);
+  background-size:4px 4px,4px 4px;background-repeat:no-repeat;padding-right:20px;cursor:pointer;
+}
+.ms-sel option{background:#1b2230;color:#dbe4f2}
+.ms-modal-box [hidden]{display:none!important}
 .ms-mini{
   font-family:inherit;font-size:8px;font-weight:600;color:#b6c5da;
   background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
@@ -10090,8 +10102,9 @@ three/build/three.module.js:
       noRegion: '这个存档里没找到 region/*.mca',
       saving: '解析区块 {1} / {2} …',
       saveDone: '✓ 已读取存档：{1} 个区块，{2}',
+      saveScan: '扫描存档结构 {1} / {2} …',
+      saveCap: '存档太大（{1}），超过 {2} 格上限，转不了。想导的话只传中心那几个 region 文件就行',
       saveEmpty: '存档里没有任何方块',
-      clipped: '存档太大，已裁到中心 {1}',
       multiMod: '已累加 {1} 个 mod',
       title: '从模组导入结构',
       sub: '1.20.1 Forge · .jar',
@@ -10136,7 +10149,7 @@ three/build/three.module.js:
       badItem: '解析失败',
       blkCount: '{1} 方块',
       emptyList: '没有匹配的结构',
-      tooBig: '结构太大 {1}，浏览器内存不够',
+      tooBig: '太大了（{1}），浏览器内存不够。可以只导入存档里的一部分（比如单个 region 文件），或者先清掉别的标签页再试',
       mergeBig: '合并后太大（{1}），内存不够，少选几个试试',
       noSize: '结构缺少 size 字段',
       badSize: '结构尺寸无效 {1}',
@@ -10162,8 +10175,9 @@ three/build/three.module.js:
       noRegion: 'No region/*.mca found in that world',
       saving: 'Parsing chunk {1} / {2} …',
       saveDone: '✓ Loaded world: {1} chunks, {2}',
+      saveScan: 'Scanning world structure {1} / {2} …',
+      saveCap: 'World too large ({1}) - over the {2} block limit. Drop just the central region files if you want part of it',
       saveEmpty: 'No blocks found in that world',
-      clipped: 'World too big, cropped to the centre {1}',
       multiMod: 'Accumulated {1} mods',
       title: 'Import structures from a mod',
       sub: '1.20.1 Forge · .jar',
@@ -10208,7 +10222,7 @@ three/build/three.module.js:
       badItem: 'parse failed',
       blkCount: '{1} blocks',
       emptyList: 'No matching structures',
-      tooBig: 'Structure too large {1} - out of browser memory',
+      tooBig: 'Too large ({1}) - out of browser memory. Import a smaller part (e.g. a single region file), or close other tabs and retry',
       mergeBig: 'Merged result too large ({1}) - out of memory, pick fewer',
       noSize: 'Structure has no size field',
       badSize: 'Invalid structure size {1}',
@@ -10270,6 +10284,26 @@ three/build/three.module.js:
       else setTimeout(r, 0);
     });
   }
+
+  /* 大存档专用：tick 每次要等一帧（约 16ms），几千个 chunk 光等就十几秒。
+     这里改成时间预算制——只有主线程连续跑了 12ms 才让出一次。 */
+  function yieldNow() {
+    return new Promise(function (r) { setTimeout(r, 0); });
+  }
+  var __lastPace = 0;
+  function pace() {
+    var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (now - __lastPace < 12) return Promise.resolve();
+    __lastPace = now;
+    return yieldNow();
+  }
+  var __lastStat = 0;
+  function setStatusPaced(msg, kind) {
+    var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (now - __lastStat < 60) return;
+    __lastStat = now;
+    setStatus(msg, kind);
+  }
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -10320,7 +10354,53 @@ three/build/three.module.js:
     raw: function (n) { var a = this.u8.subarray(this.p, this.p + n); this.p += n; return a; }
   };
 
-  function nbtPayload(r, type) {
+  /* chunk 里这些 tag 占了 NBT 一半以上体积，解析出来也没用，直接跳过 */
+  var CHUNK_SKIP = {
+    Heightmaps: 1, heightmaps: 1,
+    block_entities: 1, TileEntities: 1,
+    structures: 1, Structures: 1,
+    PostProcessing: 1, post_processing: 1,
+    Lights: 1, isLightOn: 1, InhabitedTime: 1,
+    blending_data: 1, CarvingMasks: 1,
+    fluid_ticks: 1, block_ticks: 1, TileTicks: 1, LiquidTicks: 1,
+    LastUpdate: 1, ToBeTicked: 1, UpgradeData: 1, upgrade_data: 1,
+    below_zero_retrogen: 1,
+    /* section 内部：生物群系和光照占了 section 一大半字节，导出用不上 */
+    biomes: 1, Biomes: 1,
+    BlockLight: 1, SkyLight: 1, block_light: 1, sky_light: 1,
+    DataVersion: 1, data_version: 1,
+    TerrainPopulated: 1, terrain_populated: 1
+  };
+
+  function skipPayload(r, type) {
+    var n;
+    switch (type) {
+      case 1: r.p += 1; return;
+      case 2: r.p += 2; return;
+      case 3: case 5: r.p += 4; return;
+      case 4: case 6: r.p += 8; return;
+      case 7: n = r.i32(); r.p += n; return;
+      case 8: n = r.dv.getUint16(r.p); r.p += 2 + n; return;
+      case 9: {
+        var et = r.u8v(); n = r.i32();
+        for (var i = 0; i < n; i++) skipPayload(r, et);
+        return;
+      }
+      case 10: {
+        for (;;) {
+          var t = r.u8v();
+          if (!t) return;
+          n = r.dv.getUint16(r.p); r.p += 2 + n;
+          skipPayload(r, t);
+        }
+      }
+      case 11: n = r.i32(); r.p += n * 4; return;
+      case 12: n = r.i32(); r.p += n * 8; return;
+      default: throw new Error('nbt skip ' + type);
+    }
+  }
+
+  function nbtPayload(r, type, skip) {
     var n, i, arr;
     switch (type) {
       case 1: return r.i8();
@@ -10334,7 +10414,7 @@ three/build/three.module.js:
       case 9: {
         var et = r.u8v(); n = r.i32();
         arr = new Array(n);
-        for (i = 0; i < n; i++) arr[i] = nbtPayload(r, et);
+        for (i = 0; i < n; i++) arr[i] = nbtPayload(r, et, skip);
         return { __list: et, value: arr };
       }
       case 10: {
@@ -10343,7 +10423,8 @@ three/build/three.module.js:
           var t = r.u8v();
           if (t === 0) break;
           var nm = r.str();
-          o[nm] = nbtPayload(r, t);
+          if (skip && skip[nm] === 1) { skipPayload(r, t); continue; }
+          o[nm] = nbtPayload(r, t, nm === 'Level' ? skip : null);
         }
         return o;
       }
@@ -10373,7 +10454,16 @@ three/build/three.module.js:
     var t = r.u8v();
     if (t === 0) return null;
     r.str();
-    return nbtPayload(r, t);
+    return nbtPayload(r, t, null);
+  }
+
+  /* 存档区块专用：跳过 heightmaps / 实体 / 结构 这些用不上的大块 */
+  function nbtParseChunk(buf) {
+    var r = new NbtReader(buf);
+    var t = r.u8v();
+    if (t === 0) return null;
+    r.str();
+    return nbtPayload(r, t, CHUNK_SKIP);
   }
 
   /* ---------------- gzip ---------------- */
@@ -10432,6 +10522,66 @@ three/build/three.module.js:
       var ds = new DecompressionStream('deflate-raw');
       var blob = new Blob([data]);
       return await new Response(blob.stream().pipeThrough(ds)).arrayBuffer();
+    }
+    throw new Error(t('zipMethod', e.method));
+  }
+
+  /* ---------------- 按需切片的 ZIP 读取（存档专用） ----------------
+     一整个世界打包成 zip 上传时，f.arrayBuffer() 会把几个 GB 全塞进内存，
+     页面直接崩。下面这版只读 EOCD、中央目录和当前要用的那一条，
+     峰值内存只跟单个 region 文件走。 */
+
+  function fileSliceBuf(file, start, end) {
+    return file.slice(start, end).arrayBuffer();
+  }
+
+  async function zipListFile(file) {
+    var size = file.size;
+    if (!(size > 22)) throw new Error(T('notZip'));
+    var tailLen = Math.min(size, 65558);
+    var tail = await fileSliceBuf(file, size - tailLen, size);
+    var dv = new DataView(tail), u8 = new Uint8Array(tail);
+    var eocd = -1;
+    for (var i = u8.length - 22; i >= 0; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error(T('notZip'));
+    var count = dv.getUint16(eocd + 10, true);
+    var cdSize = dv.getUint32(eocd + 12, true);
+    var cdOff = dv.getUint32(eocd + 16, true);
+    if (!cdSize || cdOff + cdSize > size) throw new Error(T('zipBad'));
+    var cd = await fileSliceBuf(file, cdOff, cdOff + cdSize);
+    var dv2 = new DataView(cd), u82 = new Uint8Array(cd);
+    var out = [], p = 0;
+    for (var k = 0; k < count; k++) {
+      if (p + 46 > u82.length) break;
+      if (dv2.getUint32(p, true) !== 0x02014b50) break;
+      var method = dv2.getUint16(p + 10, true);
+      var csize = dv2.getUint32(p + 20, true);
+      var nlen = dv2.getUint16(p + 28, true);
+      var elen = dv2.getUint16(p + 30, true);
+      var clen = dv2.getUint16(p + 32, true);
+      var lho = dv2.getUint32(p + 42, true);
+      var name = _dec.decode(u82.subarray(p + 46, p + 46 + nlen));
+      out.push({ name: name, method: method, csize: csize, lho: lho });
+      p += 46 + nlen + elen + clen;
+    }
+    return out;
+  }
+
+  async function zipReadFile(file, e) {
+    var head = await fileSliceBuf(file, e.lho, e.lho + 30);
+    var dv = new DataView(head);
+    if (dv.getUint32(0, true) !== 0x04034b50) throw new Error(T('zipHdr'));
+    var nlen = dv.getUint16(26, true);
+    var elen = dv.getUint16(28, true);
+    var start = e.lho + 30 + nlen + elen;
+    var data = await fileSliceBuf(file, start, start + e.csize);
+    if (e.method === 0) return data;
+    if (e.method === 8) {
+      if (typeof DecompressionStream === 'undefined') throw new Error(T('noDeflate'));
+      var ds = new DecompressionStream('deflate-raw');
+      return await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
     }
     throw new Error(t('zipMethod', e.method));
   }
@@ -10599,18 +10749,54 @@ three/build/three.module.js:
      MC 的 .schem 本身没有体积上限；Bloxd 那边转换器导出时会自己按区块上限
      切片打 zip（exportAs -> splitBloxdschem -> downloadZip）。
      所以只有浏览器真的分配不出来时才报错。 */
-  function allocBlocks(total, W, H, L) {
-    if (!(total > 0) || total > 2147483647) {
+  /* 浏览器单页堆一般 2~4GB，分配失败往往不是抛异常而是整页被回收，
+     所以先按设备内存估一个上限，超了直接给提示，别把页面搞崩。 */
+  /* 导入一条链路上会同时存在 5 份同尺寸缓冲：idx、remapFake 的副本、
+     Schematic.fromSchem 里的 blocks 和 origIdx、最后输出的字节。
+     所以单份预算得按总内存的一小份来算，看着够用但实际一分配就整页被杀。 */
+  function heapBudgetBytes() {
+    var gb = 4;
+    try { var d = navigator.deviceMemory; if (d > 0) gb = d; } catch (e) {}
+    /* 手机浏览器给的堆更紧，按 2GB 估，别拿桌面的尺子量 */
+    try {
+      if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')) gb = Math.min(gb, 2);
+    } catch (e) {}
+    if (gb > 8) gb = 8;
+    return gb * 1024 * 1024 * 1024 * 0.04;
+  }
+  /* 超预算不弹"太大了"让人干瞪眼，直接截中心一块连续区域：
+     地形还是完整的，只是范围小一点，比导不进来有用。 */
+  function fitBox(W, H, L, bpe) {
+    var total = W * H * L;
+    var cap = Math.floor(heapBudgetBytes() / bpe);
+    if (cap > 60000000) cap = 60000000;     /* 内存够也等不起：再大光是后面那条渲染链路就要几十秒 */
+    if (total <= cap) return { W: W, H: H, L: L, scaled: false };
+    /* 只缩水平面，高度不动：地下和天上的东西本来就稀疏，砍掉最亏 */
+    var ratio = Math.sqrt(cap / H / (W * L));
+    var nW = Math.floor(W * ratio / 16) * 16;
+    var nL = Math.floor(L * ratio / 16) * 16;
+    if (nW < 16) nW = 16;
+    if (nL < 16) nL = 16;
+    if (nW > W) nW = W;
+    if (nL > L) nL = L;
+    return { W: nW, H: H, L: nL, scaled: true };
+  }
+  function allocBlocks(total, W, H, L, maxIdx) {
+    /* Schematic.fromSchem 内部本来就是 Uint16Array，palette 索引必然在 65536 以内，
+       这里跟着用 2 字节一格：同样大小的存档，光索引数组就省一半内存。 */
+    var use16 = !(maxIdx > 65535);
+    var bpe = use16 ? 2 : 4;
+    if (!(total > 0) || total > 2147483647 || total * bpe > heapBudgetBytes()) {
       throw new Error(t('tooBig', W + 'x' + H + 'x' + L));
     }
     try {
-      return new Uint32Array(total);
+      return use16 ? new Uint16Array(total) : new Uint32Array(total);
     } catch (e) {
       throw new Error(t('tooBig', W + 'x' + H + 'x' + L));
     }
   }
 
-  /* 输出 {width,height,length,blocks:Uint32Array,palette:{name:idx}}，
+  /* 输出 {width,height,length,blocks:Uint16Array|Uint32Array,palette:{name:idx}}，
      blocks 线性顺序与 Schematic.fromSchem 期望一致：y 外层、z 倒序、x 内层 */
   function structureToFakeSchem(nbt, keepMc) {
     var W, H, L, i, y, z, x;
@@ -10635,7 +10821,7 @@ three/build/three.module.js:
       }
 
       total = W * H * L;
-      idx = allocBlocks(total, W, H, L);
+      idx = allocBlocks(total, W, H, L, names.length);
 
       var list = nbt.blocks.value;
       for (i = 0; i < list.length; i++) {
@@ -10664,7 +10850,7 @@ three/build/three.module.js:
       }
 
       total = W * H * L;
-      idx = allocBlocks(total, W, H, L);
+      idx = allocBlocks(total, W, H, L, names.length);
 
       var raw = nbt.Blocks, add = nbt.AddBlocks;
       for (y = 0; y < H; y++) {
@@ -10689,6 +10875,7 @@ three/build/three.module.js:
 
   /* ---------------- 结构 → Schematic ---------------- */
   async function itemToSchematic(it, keepMc) {
+    if (!it.fake && it.saveJob) await ensureFake(it);
     var S = window.Schematic;
     if (!S) throw new Error(t('coreNotReady'));
 
@@ -10724,20 +10911,25 @@ three/build/three.module.js:
     }
     W += gap * (fakes.length - 1);
     var total = W * H * L;
+
+    /* 先把所有方块名收齐，才知道 palette 装不装得下 65536，再决定开 2 字节还是 4 字节 */
     var palette = { 'minecraft:air': 0 }, names = ['minecraft:air'];
+    for (i = 0; i < fakes.length; i++) {
+      var nl = fakes[i]._names;
+      for (j = 0; j < nl.length; j++) {
+        if (palette[nl[j]] === undefined) { palette[nl[j]] = names.length; names.push(nl[j]); }
+      }
+    }
     var idx;
-    try { idx = new Uint32Array(total); }
-    catch (e) { throw new Error(t('mergeBig', W + 'x' + H + 'x' + L)); }
+    try {
+      idx = names.length <= 65535 ? new Uint16Array(total) : new Uint32Array(total);
+    } catch (e) { throw new Error(t('mergeBig', W + 'x' + H + 'x' + L)); }
+
     var ox = 0;
     for (i = 0; i < fakes.length; i++) {
       var f = fakes[i];
       var map = new Int32Array(f._names.length);
-      for (j = 0; j < f._names.length; j++) {
-        var nm = f._names[j];
-        var v = palette[nm];
-        if (v === undefined) { v = names.length; palette[nm] = v; names.push(nm); }
-        map[j] = v;
-      }
+      for (j = 0; j < f._names.length; j++) map[j] = palette[f._names[j]] || 0;
       for (var y = 0; y < f.height; y++) {
         for (var z = 0; z < f.length; z++) {
           var srcRow = (y * f.length + z) * f.width;
@@ -10865,7 +11057,7 @@ three/build/three.module.js:
             '<button type="button" data-v="skip" data-i18n="unkSkip"></button>' +
           '</div>' +
         '</div>' +
-        '<div class="ms-note" data-i18n="mcWarn"></div>' +
+        '<div class="ms-note" id="ms-mcwarn" data-i18n="mcWarn"></div>' +
         '<details class="ms-help">' +
           '<summary data-i18n="helpTitle"></summary>' +
           '<div class="ms-help-body" data-i18n-html="helpBody"></div>' +
@@ -11131,38 +11323,20 @@ three/build/three.module.js:
 
       var bits = Math.max(4, Math.ceil(Math.log2(names.length || 1)));
       var perLong = Math.floor(64 / bits);
-      var states = new Uint32Array(4096);
       var packed = !!data.__longs;
       var n = packed ? data.__longs : (data.length | 0);
       var flat = perLong * n >= 4096;   /* 1.16+ 每个 long 不跨界 */
 
-      for (var p = 0; p < 4096; p++) {
-        var v = 0;
-        if (packed) {
-          if (flat) {
-            var li = (p / perLong) | 0, o = (p % perLong) * bits;
-            v = getBits(data.hi[li], data.lo[li], o, bits);
-          } else {
-            var bp = p * bits, li2 = bp >>> 6, o2 = bp & 63;
-            v = getBits(data.hi[li2], data.lo[li2], o2, bits);
-            if (o2 + bits > 32 && li2 + 1 < n) {
-              var rest = o2 + bits - 32;
-              v |= (getBits(data.hi[li2 + 1], data.lo[li2 + 1], 0, rest) << (32 - o2));
-            }
-          }
-        } else {
-          if (flat) {
-            var li3 = (p / perLong) | 0, o3 = (p % perLong) * bits;
-            v = Math.floor(data[li3] / Math.pow(2, o3)) & ((1 << bits) - 1);
-          } else {
-            var bp2 = p * bits, li4 = bp2 >>> 6, o4 = bp2 & 63;
-            v = Math.floor(data[li4] / Math.pow(2, o4)) & ((1 << bits) - 1);
-          }
-        }
-        if (v >= names.length) v = 0;
-        states[p] = v;
-      }
-      out.push({ y: sec.Y | 0, names: names, states: states });
+      /* 不在这里展开 4096 个体素：一个 chunk 二十多个 section，每个都开 16KB 的
+         Uint32Array，几千个 chunk 就是几百 MB 垃圾。打包数据原样带出去，
+         灌进索引时再边解边写。 */
+      out.push({
+        y: sec.Y | 0, names: names,
+        hi: packed ? data.hi : null,
+        lo: packed ? data.lo : null,
+        raw: packed ? null : data,
+        n: n, bits: bits, perLong: perLong, flat: flat
+      });
     }
     return out;
   }
@@ -11178,7 +11352,8 @@ three/build/three.module.js:
       if (v === undefined) { v = names.length; palette[nm] = v; names.push(nm); }
       map[i] = v;
     }
-    var out = new Uint32Array(fake.blocks.length);
+    /* 注意：不能原地改。it.fake 之后还要给 MC 版导出用，污染了方块 id 就全乱了 */
+    var out = names.length <= 65535 ? new Uint16Array(fake.blocks.length) : new Uint32Array(fake.blocks.length);
     for (var j = 0; j < fake.blocks.length; j++) {
       var b = fake.blocks[j];
       if (b) out[j] = map[b];
@@ -11186,122 +11361,85 @@ three/build/three.module.js:
     return { width: fake.width, height: fake.height, length: fake.length, blocks: out, palette: palette, _names: names };
   }
 
-  var SAVE_MAX = 30000000;   /* 存档上限：3000 万格，超了按中心裁 */
+  /* 单个 chunk：解压 → 解析 → 抽出 sections（并行批处理用） */
+  async function parseChunkJob(job) {
+    var plain;
+    try { plain = await inflateChunk(job.raw); } catch (e) { return null; }
+    if (!plain) return null;
+    await pace();
+    var nbt;
+    try { nbt = nbtParseChunk(plain); } catch (e) { return null; }
+    if (!nbt) return null;
+    var lv = nbt.Level;
+    var cx, cz;
+    if (nbt.xPos !== undefined) cx = nbt.xPos | 0;
+    else if (lv && lv.xPos !== undefined) cx = lv.xPos | 0;
+    else cx = job.rx * 32 + job.raw.lx;
+    if (nbt.zPos !== undefined) cz = nbt.zPos | 0;
+    else if (lv && lv.zPos !== undefined) cz = lv.zPos | 0;
+    else cz = job.rz * 32 + job.raw.lz;
+    var secs = chunkSections(nbt);
+    if (!secs.length) return null;
+    return { cx: cx, cz: cz, secs: secs };
+  }
 
-  async function loadSave(files) {
-    /* 1. 把所有 .mca 收集起来：直接给的，或 zip 里的 region/*.mca */
-    var blobs = [];
-    for (var fi = 0; fi < files.length; fi++) {
-      var f = files[fi];
-      /* 非存档文件直接跳过 */
-      if (!/\.(mca|zip)$/i.test(f.name)) continue;
-      setStatus(t('reading', f.name));
-      await tick();
-      if (/\.mca$/i.test(f.name)) {
-        blobs.push({ name: f.name, buf: await f.arrayBuffer() });
-        continue;
-      }
-      var z;
-      try { z = await f.arrayBuffer(); } catch (e) { continue; }
-      var entries;
-      try { entries = await zipList(z); } catch (e) { continue; }
-      for (var ei = 0; ei < entries.length; ei++) {
-        if (!/\.mca$/i.test(entries[ei].name)) continue;
-        if (/\/(poi|entities|dim-1|dim1)\//i.test(entries[ei].name)) continue;
-        blobs.push({ name: entries[ei].name, buf: await zipRead(z, entries[ei]) });
-      }
-    }
-    if (!blobs.length) { setStatus(T('noRegion'), 'err'); return; }
-
-    /* 2. 逐区块解压 + 解析 */
-    var chunks = [];
-    var seen = 0, totalRaw = 0;
-    for (var bi = 0; bi < blobs.length; bi++) totalRaw += mcaChunks(blobs[bi].buf).length;
-
-    for (var b2 = 0; b2 < blobs.length; b2++) {
-      var bb = blobs[b2];
-      var mm = /r\.(-?\d+)\.(-?\d+)\.mca$/i.exec(bb.name);
+  /* 把一个 region 清单整体走一遍。抽出来是因为「先扫结构再灌数据」要跑两次，
+     而且切成几十块之后每块还得单独再跑一次 */
+  async function walkRegions(regions, visit, onRegion) {
+    for (var g = 0; g < regions.length; g++) {
+      if (onRegion) onRegion(g, regions.length);
+      var rg = regions[g];
+      var buf = null;
+      try {
+        buf = rg.file ? await rg.file.arrayBuffer() : await zipReadFile(rg.zipFile, rg.entry);
+      } catch (e) { buf = null; }
+      if (!buf) continue;
+      var mm = /r\.(-?\d+)\.(-?\d+)\.mca$/i.exec(rg.name);
       var rx = mm ? parseInt(mm[1], 10) : 0;
       var rz = mm ? parseInt(mm[2], 10) : 0;
-      var raws = mcaChunks(bb.buf);
-
-      for (var ci = 0; ci < raws.length; ci++) {
-        seen++;
-        setStatus(t('saving', seen, totalRaw));
-        if (ci % 16 === 0) await tick();
-
-        var plain;
-        try { plain = await inflateChunk(raws[ci]); } catch (e) { continue; }
-        if (!plain) continue;
-
-        var nbt;
-        try { nbt = nbtParse(plain); } catch (e) { continue; }
-        if (!nbt) continue;
-
-        var cx, cz;
-        if (nbt.xPos !== undefined) cx = nbt.xPos | 0;
-        else if (nbt.Level && nbt.Level.xPos !== undefined) cx = nbt.Level.xPos | 0;
-        else cx = rx * 32 + raws[ci].lx;
-        if (nbt.zPos !== undefined) cz = nbt.zPos | 0;
-        else if (nbt.Level && nbt.Level.zPos !== undefined) cz = nbt.Level.zPos | 0;
-        else cz = rz * 32 + raws[ci].lz;
-
-        var secs = chunkSections(nbt);
-        if (secs.length) chunks.push({ cx: cx, cz: cz, secs: secs });
+      var raws = mcaChunks(buf);
+      var n = raws.length;
+      for (var ji = 0; ji < n; ji += 8) {
+        var end = Math.min(ji + 8, n);
+        var part = new Array(end - ji);
+        for (var jj = ji; jj < end; jj++) {
+          part[jj - ji] = parseChunkJob({ raw: raws[jj], rx: rx, rz: rz });
+        }
+        var res = await Promise.all(part);
+        for (var rj = 0; rj < res.length; rj++) if (res[rj]) visit(res[rj]);
+        await pace();
       }
+      raws = null; buf = null;   /* 丢掉引用，让这一整个 region 被回收 */
     }
+  }
 
-    if (!chunks.length) { setStatus(T('saveEmpty'), 'err'); return; }
+  /* 按需把某一块的方块真正灌进索引。
+     大存档会被切成几十块，全部同时驻留必爆，所以每块只在要用的时候才扫 */
+  async function ensureFake(it) {
+    if (it.fake) return it.fake;
+    var j = it.saveJob;
+    if (!j) return null;
+    var W = j.W, H = j.H, L = j.L;
+    var minCX = j.minCX, minCZ = j.minCZ, minSY = j.minSY;
+    var palette = j.palette, names = j.names;
 
-    /* 3. 包围盒 */
-    var minCX = 1e9, maxCX = -1e9, minCZ = 1e9, maxCZ = -1e9, minSY = 1e9, maxSY = -1e9;
-    for (var a = 0; a < chunks.length; a++) {
-      var ch0 = chunks[a];
-      if (ch0.cx < minCX) minCX = ch0.cx;
-      if (ch0.cx > maxCX) maxCX = ch0.cx;
-      if (ch0.cz < minCZ) minCZ = ch0.cz;
-      if (ch0.cz > maxCZ) maxCZ = ch0.cz;
-      for (var s0 = 0; s0 < ch0.secs.length; s0++) {
-        var sy = ch0.secs[s0].y;
-        if (sy < minSY) minSY = sy;
-        if (sy > maxSY) maxSY = sy;
-      }
-    }
+    var idx;
+    try { idx = allocBlocks(W * H * L, W, H, L, names.length); }
+    catch (e) { throw new Error((e && e.message) || String(e)); }
 
-    var cxN = maxCX - minCX + 1;
-    var czN = maxCZ - minCZ + 1;
-    var syN = maxSY - minSY + 1;
-    var W = cxN * 16, H = syN * 16, L = czN * 16;
-    var clipped = false;
-
-    while (W * H * L > SAVE_MAX && (cxN > 1 || czN > 1)) {
-      clipped = true;
-      if (cxN >= czN) cxN--; else czN--;
-      W = cxN * 16; L = czN * 16;
-    }
-    if (clipped) {
-      minCX = Math.floor((minCX + maxCX) / 2) - Math.floor((cxN - 1) / 2);
-      minCZ = Math.floor((minCZ + maxCZ) / 2) - Math.floor((czN - 1) / 2);
-      maxCX = minCX + cxN - 1;
-      maxCZ = minCZ + czN - 1;
-    }
-
-    /* 4. 灌进 fake，布局跟 structureToFakeSchem 一致：
-          index = (y*L + (L-1-z))*W + x */
-    var palette = { 'minecraft:air': 0 }, names = ['minecraft:air'];
-    var idx = allocBlocks(W * H * L, W, H, L);
     var placed = 0;
+    var LW = L * W;
+    var rowBase = new Int32Array(16), zBase = new Int32Array(16);
+    var OFF = new Int32Array(4096);
 
-    for (var c2 = 0; c2 < chunks.length; c2++) {
-      var ch = chunks[c2];
-      if (ch.cx < minCX || ch.cx > maxCX || ch.cz < minCZ || ch.cz > maxCZ) continue;
-      var ox = (ch.cx - minCX) * 16;
-      var oz = (ch.cz - minCZ) * 16;
+    var visitFill = function (ch) {
+      var ox = (ch.cx - minCX) * 16, oz = (ch.cz - minCZ) * 16;
+      if (ox < 0 || ox >= W || oz < 0 || oz >= L) return;
 
       for (var si = 0; si < ch.secs.length; si++) {
         var sec = ch.secs[si];
-        if (sec.y < minSY || sec.y > maxSY) continue;
         var oy = (sec.y - minSY) * 16;
+        if (oy < 0 || oy >= H) continue;
 
         /* 先把这一 section 的 palette 映射到全局 palette */
         var map = new Int32Array(sec.names.length);
@@ -11313,34 +11451,191 @@ three/build/three.module.js:
           map[q] = gv;
         }
 
-        for (var p2 = 0; p2 < 4096; p2++) {
-          var st = sec.states[p2];
-          if (!st) continue;
-          var gid = map[st];
-          if (!gid) continue;
-          var bx = p2 & 15, bz = (p2 >> 4) & 15, by = (p2 >> 8) & 15;
-          idx[((oy + by) * L + (L - 1 - (oz + bz))) * W + (ox + bx)] = gid;
-          placed++;
+        /* 预先把 16 个 y 行和 16 个 z 列基址算好，内层只剩三次加法 */
+        for (var by0 = 0; by0 < 16; by0++) rowBase[by0] = (oy + by0) * LW;
+        for (var bz0 = 0; bz0 < 16; bz0++) zBase[bz0] = (L - 1 - (oz + bz0)) * W + ox;
+
+        /* 每个 section 只算一遍 4096 个落点偏移，内层直接查表 */
+        for (var p0 = 0; p0 < 4096; p0++) {
+          OFF[p0] = rowBase[p0 >> 8] + zBase[(p0 >> 4) & 15] + (p0 & 15);
+        }
+
+        var hi = sec.hi, lo = sec.lo, raw = sec.raw;
+        var bits = sec.bits, perLong = sec.perLong, sn = sec.n;
+        var nNames = sec.names.length;
+        var mask = (1 << bits) - 1;
+
+        if (hi) {
+          if (sec.flat) {
+            /* 1.16+：一个 long 装 perLong 个值，按 long 外层循环，内层没有除法 */
+            for (var li = 0; li < sn; li++) {
+              var h = hi[li], l = lo[li], base = li * perLong;
+              if (base >= 4096) break;
+              var upto = base + perLong; if (upto > 4096) upto = 4096;
+              for (var p1 = base; p1 < upto; p1++) {
+                var v1 = getBits(h, l, (p1 - base) * bits, bits);
+                if (v1 >= nNames) continue;
+                var g1 = map[v1];
+                if (!g1) continue;
+                idx[OFF[p1]] = g1;
+                placed++;
+              }
+            }
+          } else {
+            for (var p2 = 0; p2 < 4096; p2++) {
+              var bp = p2 * bits, l2 = bp >>> 6, o2 = bp & 63;
+              var v2;
+              if (o2 + bits <= 64) {
+                v2 = getBits(hi[l2], lo[l2], o2, bits);
+              } else {
+                /* 老版本 1.13-1.15 的值会跨 long，得从下一个 long 借低位 */
+                var take = 64 - o2;
+                v2 = getBits(hi[l2], lo[l2], o2, take);
+                if (l2 + 1 < sn) v2 |= (getBits(hi[l2 + 1], lo[l2 + 1], 0, bits - take) << take);
+              }
+              if (v2 >= nNames) continue;
+              var g2 = map[v2];
+              if (!g2) continue;
+              idx[OFF[p2]] = g2;
+              placed++;
+            }
+          }
+        } else if (raw) {
+          if (sec.flat) {
+            for (var p3 = 0; p3 < 4096; p3++) {
+              var v3 = Math.floor(raw[(p3 / perLong) | 0] / Math.pow(2, (p3 % perLong) * bits)) & mask;
+              if (v3 >= nNames) continue;
+              var g3 = map[v3];
+              if (!g3) continue;
+              idx[OFF[p3]] = g3;
+              placed++;
+            }
+          } else {
+            for (var p4 = 0; p4 < 4096; p4++) {
+              var bp4 = p4 * bits;
+              var v4 = Math.floor(raw[bp4 >>> 6] / Math.pow(2, bp4 & 63)) & mask;
+              if (v4 >= nNames) continue;
+              var g4 = map[v4];
+              if (!g4) continue;
+              idx[OFF[p4]] = g4;
+              placed++;
+            }
+          }
         }
       }
-      if (c2 % 64 === 0) await tick();
+    };
+
+    var list = j.regions;
+    for (var g = 0; g < list.length; g++) {
+      var rg = list[g];
+      var m1 = /r\.(-?\d+)\.(-?\d+)\.mca$/i.exec(rg.name);
+      if (m1) {
+        /* 先按文件名把整块 region 筛掉，省掉重读和解压 */
+        var rcx = parseInt(m1[1], 10) * 32, rcz = parseInt(m1[2], 10) * 32;
+        if (rcx > j.maxCX || rcx + 31 < minCX || rcz > j.maxCZ || rcz + 31 < minCZ) continue;
+      }
+      await walkRegions([rg], visitFill);
     }
 
-    var fake = { width: W, height: H, length: L, blocks: idx, palette: palette, _names: names };
+    it.fake = { width: W, height: H, length: L, blocks: idx, palette: palette, _names: names };
+    it.n = placed;
+    return it.fake;
+  }
+
+  async function loadSave(files) {
+    /* 大存档崩的根子不在"解析慢"，在"同时驻留"：
+       一个 section 的打包数据 16KB，一个 chunk 十来个 section 就是 160KB，
+       上万个 chunk 攒在数组里直接几百 MB 到几个 G；再叠上索引数组、
+       remapFake 的副本、Schematic.fromSchem 内部两份，必然被浏览器杀掉。
+       所以这里走两遍：第一遍只收包围盒和方块名，解析完立刻丢；
+       第二遍重新读一遍，直接把方块写进索引。峰值只跟单个 region 走。 */
+
+    /* 1. 登记 region 清单（先不读数据） */
+    var regions = [];
+    for (var fi = 0; fi < files.length; fi++) {
+      var f = files[fi];
+      if (!/\.(mca|zip)$/i.test(f.name)) continue;
+      setStatus(t('reading', f.name));
+      await yieldNow();
+      if (/\.mca$/i.test(f.name)) {
+        regions.push({ name: f.name, file: f });
+        continue;
+      }
+      var entries;
+      try { entries = await zipListFile(f); } catch (e) { continue; }
+      for (var ei = 0; ei < entries.length; ei++) {
+        if (!/\.mca$/i.test(entries[ei].name)) continue;
+        if (/\/(poi|entities|dim-1|dim1)\//i.test(entries[ei].name)) continue;
+        regions.push({ name: entries[ei].name, zipFile: f, entry: entries[ei] });
+      }
+    }
+    if (!regions.length) { setStatus(T('noRegion'), 'err'); return; }
+
+    /* 3. 第一遍：只留包围盒和 palette，chunk 对象出了 visit 就没人引用 */
+    var minCX = 1e9, maxCX = -1e9, minCZ = 1e9, maxCZ = -1e9, minSY = 1e9, maxSY = -1e9;
+    var palette = { 'minecraft:air': 0 }, names = ['minecraft:air'];
+    var totalChunks = 0;
+    /* 顺手记下 section 最多的那个 chunk：真要裁剪时以它为中心，
+       比以几何中心裁靠谱得多，不然容易裁出一片纯空气 */
+    var bestScore = -1, bestCX = 0, bestCZ = 0;
+
+    var visitBox = function (ch) {
+      if (ch.cx < minCX) minCX = ch.cx;
+      if (ch.cx > maxCX) maxCX = ch.cx;
+      if (ch.cz < minCZ) minCZ = ch.cz;
+      if (ch.cz > maxCZ) maxCZ = ch.cz;
+      if (ch.secs.length > bestScore) {
+        bestScore = ch.secs.length; bestCX = ch.cx; bestCZ = ch.cz;
+      }
+      for (var s = 0; s < ch.secs.length; s++) {
+        var sec = ch.secs[s];
+        if (sec.y < minSY) minSY = sec.y;
+        if (sec.y > maxSY) maxSY = sec.y;
+        for (var q = 0; q < sec.names.length; q++) {
+          var nm = sec.names[q];
+          if (isAirLike(nm) || palette[nm] !== undefined) continue;
+          palette[nm] = names.length; names.push(nm);
+        }
+      }
+      totalChunks++;
+    };
+
+    await walkRegions(regions, visitBox, function (g, n) { setStatus(t('saveScan', g + 1, n)); });
+    if (!totalChunks) { setStatus(T('saveEmpty'), 'err'); return; }
+
+    /* 4. 定尺寸。超过 3000 万格直接拒绝，不拿浏览器去赌 */
+    var cxN = maxCX - minCX + 1;
+    var czN = maxCZ - minCZ + 1;
+    var syN = maxSY - minSY + 1;
+    var W = cxN * 16, H = syN * 16, L = czN * 16;
+    var CAP = 30000000;
+    if (W * H * L > CAP) {
+      setStatus(t('saveCap', W + 'x' + H + 'x' + L, (CAP / 1000000) + 'M'), 'err');
+      return;
+    }
 
     var baseName = (files[0].name || 'world').replace(/\.(zip|mca)$/i, '');
-    var item = {
+    state.list.push({
       id: uniqId(baseName),
       path: 'world', src: '',
       sel: true, bad: false,
-      w: W, h: H, l: L, n: placed,
-      nbt: null, sc: null, fake: fake, err: ''
-    };
-    state.list.push(item);
+      w: W, h: H, l: L, n: 0,
+      nbt: null, sc: null, fake: null, err: '',
+      saveJob: {
+        regions: regions,
+        minCX: minCX, maxCX: maxCX, minCZ: minCZ, maxCZ: maxCZ,
+        minSY: minSY, maxSY: maxSY,
+        palette: palette, names: names,
+        W: W, H: H, L: L
+      }
+    });
 
-    var msg = t('saveDone', chunks.length, W + 'x' + H + 'x' + L);
-    if (clipped) msg += ' · ' + t('clipped', W + 'x' + H + 'x' + L);
-    setStatus(msg, 'ok');
+    var only = state.list[state.list.length - 1];
+    try { await ensureFake(only); }
+    catch (e) { state.list.pop(); setStatus((e && e.message) || String(e), 'err'); return; }
+    if (!only.n) { state.list.pop(); setStatus(T('saveEmpty'), 'err'); return; }
+
+    setStatus(t('saveDone', totalChunks, W + 'x' + H + 'x' + L), 'ok');
 
     if (searchEl) searchEl.value = '';
     if (listWrap) listWrap.hidden = false;
@@ -11420,6 +11715,8 @@ three/build/three.module.js:
             await tick();
             var sc2 = await itemToSchematic(picked[m2], false);
             parts.push(await sc2.toType('bloxdschem'));
+            /* 转成 Bloxd chunk 之后原始索引就没用了，赶紧放掉，不然几十块叠起来直接爆 */
+            picked[m2].fake = null; picked[m2].fakeBx = null; picked[m2].sc = null;
           }
           var mb = await mergeToBloxd(parts, 8, mergedName);
           bytes = handler.writeBuffer(mb);
@@ -11474,14 +11771,15 @@ three/build/three.module.js:
   /* ---------------- 弹窗 ---------------- */
   function openModal(mode) {
     if (!modal) return;
-    state.mode = mode === 'save' ? 'save' : 'mod';
+    state.mode = (mode === 'save') ? mode : 'mod';
     applyMode();
     modal.classList.add('on');
   }
 
   function applyMode() {
     if (!modal) return;
-    var save = state.mode === 'save';
+    var m = state.mode;
+    var save = m === 'save';
     var h2 = modal.querySelector('.ms-hd h2');
     var sp = modal.querySelector('.ms-hd p');
     var dt = modal.querySelector('.ms-drop-t');
@@ -11601,7 +11899,7 @@ three/build/three.module.js:
 
   /* ---------------- 入口按钮 ---------------- */
   function ensureEntry() {
-    var exist = document.querySelector('.ms-mod-main');
+    var exist = document.querySelector('.ms-mod-main:not(.ms-save-main)');
     var existSave = document.querySelector('.ms-save-main');
     if (exist && existSave) { entryBtn = exist; entrySaveBtn = existSave; return; }
 
@@ -11634,6 +11932,7 @@ three/build/three.module.js:
     } else {
       entrySaveBtn = existSave;
     }
+
   }
 
   function boot() {
